@@ -3,6 +3,7 @@ import { ArrowUpRight, Heart, Pencil, Trash2 } from 'lucide-react';
 import { ShareButton } from '@/components/share-button';
 
 import { DeleteConfirmButton } from '@/components/delete-confirm-button';
+import { ExpandableText } from '@/components/expandable-text';
 import { Badge } from '@/components/ui/badge';
 import { TONE_CHIP, toneOf } from '@/shared/lib/tones';
 import { cn } from '@/shared/lib/utils';
@@ -72,7 +73,7 @@ export function SpotlightCard({
         {item.href ? <Link href={item.href} className="hover:underline">{item.title}</Link> : item.title}
       </h3>
       <p className="mt-1.5 text-sm text-muted-foreground">{item.maker}</p>
-      <p className="mt-3 line-clamp-3 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground text-pretty">{item.description}</p>
+      <ExpandableText text={item.description} lines={3} className="mt-3" />
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/60 pt-4">
         {onEditLike ? (

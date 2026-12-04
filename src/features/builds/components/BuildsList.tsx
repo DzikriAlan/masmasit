@@ -17,6 +17,7 @@ import { RowSkeleton } from '@/components/card-skeleton';
 import { useAuth } from '@/components/auth-provider';
 import { useLang } from '@/components/language-provider';
 import { DeleteConfirmButton } from '@/components/delete-confirm-button';
+import { ExpandableText } from '@/components/expandable-text';
 import { signedOutState } from '@/shared/lib/browse-gate';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -286,7 +287,7 @@ export default function BuildsList() {
                           <span>{build.postedAt}</span>
                         </p>
                         <h3 className="mt-1 font-semibold leading-snug">{build.title}</h3>
-                        <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground text-pretty">{build.description}</p>
+                        <ExpandableText text={build.description} className="mt-1.5" />
                         <BuildsImagesGallery images={build.images} title={build.title} />
 
                         <div className="mt-4 flex flex-wrap items-center gap-4">

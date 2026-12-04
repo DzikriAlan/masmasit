@@ -14,6 +14,7 @@ import { ShareButton } from '@/components/share-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { LinkifiedText } from '@/shared/lib/linkify';
 import { TONE_CHIP, toneOf } from '@/shared/lib/tones';
 import { cn } from '@/shared/lib/utils';
 
@@ -119,7 +120,9 @@ export default function SpotlightDetail() {
               </div>
             )}
 
-            <p className="whitespace-pre-wrap text-sm leading-relaxed">{item.description}</p>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+              <LinkifiedText text={item.description} />
+            </p>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
               <span className="flex items-center gap-1.5 text-sm text-muted-foreground">

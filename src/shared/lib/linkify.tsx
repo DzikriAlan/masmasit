@@ -1,12 +1,15 @@
 import { Fragment } from 'react';
 
-// http(s) links typed or pasted into free text, e.g. a CV on Google Drive or
-// a LinkedIn profile inside a cover letter. Trailing punctuation is not part
-// of the link.
-const URL_PATTERN = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
+// Links typed or pasted into free text, e.g. a CV on Google Drive or a
+// LinkedIn profile inside a cover letter: http(s):// and bare "www." both
+// count. Trailing punctuation is not part of the link.
+const URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
+
+/** "www.x.com" has no scheme, so as an href it would be a relative path. */
+const toHref = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 
 export const extractUrls = (text: string | null | undefined): string[] =>
-  Array.from(new Set(text?.match(URL_PATTERN) ?? []));
+  Array.from(new Set((text?.match(URL_PATTERN) ?? []).map(toHref)));
 
 /** Short label for a link button: the host without "www.", e.g. "drive.google.com". */
 export const urlLabel = (url: string) => {
@@ -27,7 +30,13 @@ export function LinkifiedText({ text }: Readonly<{ text: string }>) {
         <Fragment key={i}>
           {part}
           {links[i] && (
-            <a href={links[i]} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline">
+            <a
+              href={toHref(links[i])}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              onClick={(e) => e.stopPropagation()}
+              className="break-all text-primary underline"
+            >
               {links[i]}
             </a>
           )}
