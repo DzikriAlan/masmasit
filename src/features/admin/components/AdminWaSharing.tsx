@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, ExternalLink, Loader2, MessageCircle, RefreshCw } from 'lucide-react';
+import { ChevronDown, ExternalLink, ImageOff, Loader2, MessageCircle, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useLang } from '@/components/language-provider';
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
 
@@ -16,6 +17,32 @@ import { useWaShareControllers } from '../controllers/waShareControllers';
 import type { DataWaShareItem, WaShareKind, WaShareRole, WaShareStatus } from '../types/waShareTypes';
 
 const SITE_URL = 'https://www.masmasit.online';
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+
+/**
+ * Preview served through our own origin (/wa-share/[id]/image): strict tracker
+ * blocking in some browsers refuses images straight from Lemmy / Mastodon /
+ * Bluesky CDNs. A dead source falls back to a placeholder, never a broken icon.
+ */
+function MemeImage({ id }: Readonly<{ id: string }>) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <div className="flex h-40 w-full items-center justify-center bg-muted text-muted-foreground">
+        <ImageOff className="h-6 w-6" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={`${API_BASE}/api/v1/admin/wa-share/${id}/image`}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="h-40 w-full bg-muted object-cover"
+    />
+  );
+}
 
 const ROLE_LABEL: Record<WaShareRole, string> = {
   se: 'Software Engineer',
@@ -40,7 +67,7 @@ const buildMessage = (item: DataWaShareItem) => {
   if (item.kind === 'job_id' || item.kind === 'job_intl') {
     return [
       `*Loker: ${item.title}*`,
-      item.summary,
+      item.summary ? item.summary.slice(0, 200) : null,
       item.role ? `Role: ${ROLE_LABEL[item.role]}` : null,
       '',
       `Lamar: ${item.url}`,
@@ -66,7 +93,8 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
   const { t } = useLang();
   const [open, setOpen] = useState(true);
   const [status, setStatus] = useState<WaShareStatus>('new');
-  const { fetchWaShare, changeWaShareShared, createWaShareRun } = useWaShareControllers(enabled, status);
+  const { fetchWaShare, changeWaShareShared, createWaShareRun, createWaShareItem, removeWaShareItem } = useWaShareControllers(enabled, status);
+  const [draft, setDraft] = useState<{ url: string; title: string; role: WaShareRole | '' }>({ url: '', title: '', role: '' });
 
   const items = fetchWaShare.data?.items ?? [];
   const lastRun = fetchWaShare.data?.lastRun ?? null;
@@ -97,6 +125,69 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
       onError: () => toast.error(t('Refresh failed', 'Gagal mengambil ulang')),
     });
 
+  const addLink = (kind: WaShareKind) => {
+    const isJob = kind === 'job_id' || kind === 'job_intl';
+    if (!draft.url.trim()) return toast.error(t('Paste a link first', 'Tempel link dulu'));
+    if (isJob && !draft.role) return toast.error(t('Choose the role', 'Pilih role lowongan'));
+    createWaShareItem.mutate(
+      { kind, url: draft.url.trim(), title: draft.title.trim() || undefined, role: isJob ? (draft.role as WaShareRole) : null },
+      {
+        onSuccess: (result) => {
+          setDraft({ url: '', title: '', role: draft.role });
+          toast.success(result.previewFound ? t('Added', 'Ditambahkan') : t('Added with your title', 'Ditambahkan dengan judul dari isianmu'));
+        },
+        onError: (error) => toast.error(error.message),
+      }
+    );
+  };
+
+  const remove = (item: DataWaShareItem) =>
+    removeWaShareItem.mutate(item.id, {
+      onSuccess: () => toast.success(t('Removed', 'Dihapus')),
+      onError: () => toast.error(t('Could not remove', 'Gagal menghapus')),
+    });
+
+  // Loker Indonesia and Indonesian memes come from links admins paste: those
+  // boards and Facebook / LinkedIn / Instagram have no free read API.
+  const addForm = (kind: WaShareKind) => {
+    const isJob = kind === 'job_id';
+    return (
+      <div className="mb-3 rounded-lg border border-dashed border-border p-3">
+        <p className="mb-2 text-xs text-muted-foreground">
+          {isJob
+            ? t('Paste a vacancy link from LinkedIn, Glints, JobStreet, Kalibrr, …', 'Tempel link lowongan dari LinkedIn, Glints, JobStreet, Kalibrr, …')
+            : t('Paste a meme post from Facebook, LinkedIn, Instagram, TikTok, …', 'Tempel link postingan meme dari Facebook, LinkedIn, Instagram, TikTok, …')}
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input value={draft.url} onChange={(e) => setDraft((d) => ({ ...d, url: e.target.value }))} placeholder="https://…" className="sm:flex-[2]" />
+          <Input
+            value={draft.title}
+            onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
+            placeholder={t('Title (optional, read from the link)', 'Judul (opsional, diambil dari link)')}
+            className="sm:flex-[2]"
+          />
+          {isJob && (
+            <select
+              value={draft.role}
+              onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value as WaShareRole | '' }))}
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm sm:flex-1"
+              aria-label={t('Role', 'Role')}
+            >
+              <option value="">{t('Role…', 'Role…')}</option>
+              {(Object.keys(ROLE_LABEL) as WaShareRole[]).map((role) => (
+                <option key={role} value={role}>{ROLE_LABEL[role]}</option>
+              ))}
+            </select>
+          )}
+          <Button onClick={() => addLink(kind)} disabled={createWaShareItem.isPending} className="gap-1.5">
+            {createWaShareItem.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            {t('Add', 'Tambah')}
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
   const actions = (item: DataWaShareItem) => (
     <div className="flex shrink-0 items-center gap-1.5">
       {status === 'new' ? (
@@ -111,6 +202,11 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
       </Button>
+      {status === 'new' && (
+        <Button size="icon" variant="ghost" onClick={() => remove(item)} disabled={removeWaShareItem.isPending} className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={t('Remove', 'Hapus')}>
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      )}
     </div>
   );
 
@@ -122,25 +218,40 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
     </p>
   );
 
-  const empty = (
+  const emptyFor = (kind: WaShareKind) => (
     <p className="py-6 text-center text-sm text-muted-foreground">
-      {status === 'new'
-        ? t('Nothing yet. Press "Refresh" or wait for 05.00 WIB.', 'Belum ada item. Tekan "Ambil ulang" atau tunggu 05.00 WIB.')
-        : t('Nothing shared in the last 30 days.', 'Belum ada yang dibagikan dalam 30 hari terakhir.')}
+      {status === 'shared'
+        ? t('Nothing shared in the last 30 days.', 'Belum ada yang dibagikan dalam 30 hari terakhir.')
+        : kind === 'job_id'
+          ? t('No vacancies yet. Paste a link above.', 'Belum ada lowongan. Tempel link di atas.')
+          : t('Nothing yet. Press "Refresh" or wait for 05.00 WIB.', 'Belum ada item. Tekan "Ambil ulang" atau tunggu 05.00 WIB.')}
     </p>
   );
 
   const renderKind = (kind: WaShareKind) => {
+    const body = renderList(kind);
+    if (status === 'new' && (kind === 'job_id' || kind === 'meme')) return <>{addForm(kind)}{body}</>;
+    return body;
+  };
+
+  const renderList = (kind: WaShareKind) => {
     const list = byKind(kind);
     if (fetchWaShare.isLoading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
-    if (list.length === 0) return empty;
+    if (list.length === 0) return emptyFor(kind);
 
     if (kind === 'meme') {
       return (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((item) => (
             <div key={item.id} className="flex flex-col overflow-hidden rounded-lg border border-border/60">
-              {item.image_url && <img src={item.image_url} alt="" loading="lazy" className="h-40 w-full bg-muted object-cover" />}
+              {item.image_url ? (
+                <MemeImage id={item.id} />
+              ) : (
+                <div className="flex h-40 w-full flex-col items-center justify-center gap-1 bg-muted text-xs text-muted-foreground">
+                  <ImageOff className="h-5 w-5" />
+                  {t('Preview in WhatsApp', 'Pratinjau muncul di WhatsApp')}
+                </div>
+              )}
               <div className="flex flex-1 flex-col gap-2 p-3">
                 <div>
                   <p className="line-clamp-2 text-sm font-medium">{item.title}</p>

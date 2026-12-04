@@ -1,9 +1,12 @@
-import { getServerSupabase } from '@server/supabase';
+import { getServerSupabase, getServiceSupabase } from '@server/supabase';
 
-import type { WaShareItem, WaShareRun, WaShareStatus } from './types';
+import { urlHash } from './classify';
+import { fetchLinkPreview, sourceFromUrl } from './preview';
+import type { WaShareItem, WaShareKind, WaShareRole, WaShareRun, WaShareStatus } from './types';
 
-// Both reads and the "shared" update go through the caller's session, so the
-// admin-only RLS policies of migration 044 decide access, not this code.
+// Reads and the "shared" update go through the caller's session, so the
+// admin-only RLS policies of migration 044 decide access. Adding and deleting
+// need the service role (no insert/delete grant); routes check withAdmin first.
 
 export const listWaShareItems = async (status: WaShareStatus) => {
   const supabase = getServerSupabase();
@@ -34,4 +37,48 @@ export const markWaShareItemShared = async (id: string, userId: string) => {
     .maybeSingle();
   if (error) throw error;
   return data;
+};
+
+/** A link pasted by an admin (Loker Indonesia, Meme, …); kept until shared, deleted or 14 days old. */
+export const addWaShareItem = async (input: { kind: WaShareKind; url: string; title?: string | null; role?: WaShareRole | null }) => {
+  const url = new URL(input.url.trim()).toString();
+  const preview = await fetchLinkPreview(url).catch(() => null);
+  const title = input.title?.trim() || preview?.title?.trim() || null;
+  if (!title) return { error: 'NO_TITLE' as const };
+
+  const supabase = getServiceSupabase();
+  const hash = urlHash(url);
+  const { data: existing } = await supabase.from('wa_share_items').select('status').eq('url_hash', hash).maybeSingle();
+  if (existing) return { error: existing.status === 'shared' ? ('ALREADY_SHARED' as const) : ('DUPLICATE' as const) };
+
+  const source = sourceFromUrl(url);
+  const { data, error } = await supabase
+    .from('wa_share_items')
+    .insert({
+      kind: input.kind,
+      role: input.kind === 'job_id' || input.kind === 'job_intl' ? input.role ?? null : null,
+      title: title.slice(0, 300),
+      summary: preview?.description ? preview.description.slice(0, 300) : null,
+      url,
+      url_hash: hash,
+      source,
+      author: null,
+      image_url: preview?.image ?? null,
+      metric: null,
+      published_at: null,
+      // Pasted items come first in their tab.
+      position: -1,
+      run_id: null,
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return { id: data.id as string, previewFound: !!preview?.title };
+};
+
+/** Drops an unshared item (a bad meme, a closed vacancy). Shared history stays. */
+export const deleteWaShareItem = async (id: string) => {
+  const { data, error } = await getServiceSupabase().from('wa_share_items').delete().eq('id', id).eq('status', 'new').select('id');
+  if (error) throw error;
+  return (data ?? []).length > 0;
 };

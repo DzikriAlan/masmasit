@@ -1,5 +1,3 @@
-import { getServiceSupabase } from '@server/supabase';
-
 import { classifyRole } from './classify';
 import type { WaShareCandidate } from './types';
 
@@ -10,7 +8,6 @@ import type { WaShareCandidate } from './types';
  * scraping. Every item keeps its original link and author for attribution.
  */
 
-const SITE_URL = 'https://www.masmasit.online';
 const USER_AGENT = 'MasmasIT-WA-Share/1.0 (+https://www.masmasit.online)';
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -44,41 +41,8 @@ export interface WaShareSource {
 }
 
 // ---------------------------------------------------------------- jobs (Indonesia)
-
-/** Open jobs posted on MasmasIT itself. */
-const masmasitJobs: WaShareSource = {
-  name: 'MasmasIT',
-  fetch: async () => {
-    const supabase = getServiceSupabase();
-    const today = new Date().toISOString().slice(0, 10);
-    const { data, error } = await supabase
-      .from('jobs')
-      .select('id, title, location, job_type, created_at, deadline, companies(name)')
-      .eq('status', 'open')
-      .or(`deadline.is.null,deadline.gte.${today}`)
-      .gte('created_at', new Date(Date.now() - 30 * DAY).toISOString())
-      .order('created_at', { ascending: false })
-      .limit(50);
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((job) => {
-      const company = (job.companies as unknown as { name: string } | null)?.name ?? null;
-      return {
-        kind: 'job_id' as const,
-        role: classifyRole(job.title),
-        title: job.title,
-        summary: [company, job.location, job.job_type].filter(Boolean).join(' · ') || null,
-        url: `${SITE_URL}/app/jobs/${job.id}`,
-        source: 'MasmasIT',
-        author: company,
-        image_url: null,
-        metric: null,
-        // Our own listings rank above any external board.
-        score: 1_000_000 + new Date(job.created_at).getTime() / 1e9,
-        published_at: job.created_at,
-      };
-    });
-  },
-};
+// No automatic source: Indonesian boards (LinkedIn, Glints, JobStreet, Kalibrr)
+// have no free read API, so admins paste vacancy links instead (addWaShareItem).
 
 interface HimalayasJob {
   title: string;
@@ -90,38 +54,6 @@ interface HimalayasJob {
   guid?: string;
 }
 
-/** Himalayas: remote jobs whose hiring countries include Indonesia. */
-const himalayasIndonesia: WaShareSource = {
-  name: 'Himalayas',
-  fetch: async () => {
-    const queries = ['software engineer', 'product manager', 'qa engineer', 'ui ux designer'];
-    const pages = await Promise.all(
-      queries.map((q) => getJson<{ jobs?: HimalayasJob[] }>(`https://himalayas.app/jobs/api/search?country=Indonesia&q=${encodeURIComponent(q)}`))
-    );
-    return pages.flatMap((page) => page.jobs ?? []).flatMap((job) => {
-      const countries = job.locationRestrictions ?? [];
-      // Only listings aimed at Indonesia, not "anywhere in 80 countries".
-      if (!countries.includes('Indonesia') || countries.length > 5) return [];
-      const published = new Date(Number(job.pubDate) * 1000).toISOString();
-      const url = job.applicationLink ?? job.guid;
-      if (!url || !within(published, 14)) return [];
-      return [{
-        kind: 'job_id' as const,
-        role: classifyRole(job.title),
-        title: job.title,
-        summary: [job.companyName, countries.length === 1 ? 'Indonesia · Remote' : 'Remote (termasuk Indonesia)', job.employmentType].filter(Boolean).join(' · '),
-        url,
-        source: 'Himalayas',
-        author: job.companyName,
-        image_url: null,
-        metric: null,
-        score: new Date(published).getTime() / 1e9,
-        published_at: published,
-      }];
-    });
-  },
-};
-
 // ---------------------------------------------------------------- jobs (abroad)
 
 /** Himalayas without a country filter: the only free board that covers PM and UI/UX well. */
@@ -132,7 +64,7 @@ const himalayasAbroad: WaShareSource = {
     const pages = await Promise.all(queries.map((q) => getJson<{ jobs?: HimalayasJob[] }>(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(q)}`)));
     return pages.flatMap((page) => page.jobs ?? []).flatMap((job) => {
       const countries = job.locationRestrictions ?? [];
-      // Indonesia-focused listings already go to the other tab.
+      // Abroad means abroad: listings aimed at Indonesia are left out.
       if (countries.includes('Indonesia') && countries.length <= 5) return [];
       const published = new Date(Number(job.pubDate) * 1000).toISOString();
       const url = job.applicationLink ?? job.guid;
@@ -443,4 +375,4 @@ const medium: WaShareSource = {
   },
 };
 
-export const WA_SHARE_SOURCES: WaShareSource[] = [masmasitJobs, himalayasIndonesia, himalayasAbroad, remotive, jobicy, lemmy, mastodon, bluesky, hackerNews, devTo, medium];
+export const WA_SHARE_SOURCES: WaShareSource[] = [himalayasAbroad, remotive, jobicy, lemmy, mastodon, bluesky, hackerNews, devTo, medium];

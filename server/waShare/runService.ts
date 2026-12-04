@@ -4,8 +4,11 @@ import { pickForKind, urlHash } from './classify';
 import { WA_SHARE_SOURCES } from './sources';
 import { DEFAULT_WA_SHARE_QUOTA, type WaShareCandidate, type WaShareKind, type WaShareQuota, type WaShareRun } from './types';
 
-const KINDS: WaShareKind[] = ['job_id', 'job_intl', 'meme', 'knowledge'];
+// job_id has no automatic source any more (pasted by admins).
+const KINDS: WaShareKind[] = ['job_intl', 'meme', 'knowledge'];
 const SHARED_RETENTION_DAYS = 30;
+/** Pasted vacancies go stale; unshared pasted items are dropped after two weeks. */
+const PASTED_RETENTION_DAYS = 14;
 
 const loadQuota = async (): Promise<WaShareQuota> => {
   const { data } = await getServiceSupabase().from('app_settings').select('wa_share_quota').limit(1).maybeSingle();
@@ -20,7 +23,7 @@ const loadQuota = async (): Promise<WaShareQuota> => {
  *  2. drop links that were already shared, pick the quota per tab,
  *  3. replace yesterday's unshared items, tab by tab — a tab whose sources all
  *     failed keeps its old items instead of going empty,
- *  4. forget shared items after 30 days and log the run.
+ *  4. forget shared items after 30 days, unshared pasted links after 14, log.
  */
 export const runWaShare = async (trigger: 'cron' | 'manual', triggeredBy: string | null = null): Promise<WaShareRun> => {
   const supabase = getServiceSupabase();
@@ -53,7 +56,8 @@ export const runWaShare = async (trigger: 'cron' | 'manual', triggeredBy: string
     counts[kind] = picked.length;
     if (picked.length === 0) continue;
 
-    const { error: deleteError } = await supabase.from('wa_share_items').delete().eq('status', 'new').eq('kind', kind);
+    // Only yesterday's automatic items; links pasted by an admin (run_id null) stay.
+    const { error: deleteError } = await supabase.from('wa_share_items').delete().eq('status', 'new').eq('kind', kind).not('run_id', 'is', null);
     if (deleteError) {
       errors.push({ source: `simpan ${kind}`, message: deleteError.message });
       continue;
@@ -68,8 +72,13 @@ export const runWaShare = async (trigger: 'cron' | 'manual', triggeredBy: string
     if (insertError) errors.push({ source: `simpan ${kind}`, message: insertError.message });
   }
 
+  // Loker Indonesia is pasted by admins only now; drop automatic leftovers.
+  await supabase.from('wa_share_items').delete().eq('status', 'new').eq('kind', 'job_id').not('run_id', 'is', null);
+
   const cutoff = new Date(Date.now() - SHARED_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
   await supabase.from('wa_share_items').delete().eq('status', 'shared').lt('shared_at', cutoff);
+  const pastedCutoff = new Date(Date.now() - PASTED_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await supabase.from('wa_share_items').delete().eq('status', 'new').is('run_id', null).lt('created_at', pastedCutoff);
 
   const finished = { finished_at: new Date().toISOString(), counts, errors };
   await supabase.from('wa_share_runs').update(finished).eq('id', run.id);

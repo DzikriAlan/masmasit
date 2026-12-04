@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { unwrapApiResponse } from '@/shared/lib/apiResponse';
 
-import { getAdminWaShare, postAdminWaShareRun, postAdminWaShareShared } from '../services/waShareServices';
-import type { WaShareStatus } from '../types/waShareTypes';
+import { deleteAdminWaShareItem, getAdminWaShare, postAdminWaShareItem, postAdminWaShareRun, postAdminWaShareShared } from '../services/waShareServices';
+import type { WaShareKind, WaShareRole, WaShareStatus } from '../types/waShareTypes';
 
 export const useWaShareControllers = (enabled: boolean, status: WaShareStatus) => {
   const queryClient = useQueryClient();
@@ -25,5 +25,16 @@ export const useWaShareControllers = (enabled: boolean, status: WaShareStatus) =
     onSuccess: refresh,
   });
 
-  return { fetchWaShare, changeWaShareShared, createWaShareRun };
+  const createWaShareItem = useMutation({
+    mutationFn: async (payload: { kind: WaShareKind; url: string; title?: string; role?: WaShareRole | null }) =>
+      unwrapApiResponse(await postAdminWaShareItem(payload)),
+    onSuccess: refresh,
+  });
+
+  const removeWaShareItem = useMutation({
+    mutationFn: async (id: string) => unwrapApiResponse(await deleteAdminWaShareItem(id)),
+    onSuccess: refresh,
+  });
+
+  return { fetchWaShare, changeWaShareShared, createWaShareRun, createWaShareItem, removeWaShareItem };
 };
