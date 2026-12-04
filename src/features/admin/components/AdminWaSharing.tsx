@@ -95,6 +95,7 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
   const [status, setStatus] = useState<WaShareStatus>('new');
   const { fetchWaShare, changeWaShareShared, createWaShareRun, createWaShareItem, removeWaShareItem } = useWaShareControllers(enabled, status);
   const [draft, setDraft] = useState<{ url: string; title: string; role: WaShareRole | '' }>({ url: '', title: '', role: '' });
+  const [adding, setAdding] = useState(false);
 
   const items = fetchWaShare.data?.items ?? [];
   const lastRun = fetchWaShare.data?.lastRun ?? null;
@@ -134,6 +135,7 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
       {
         onSuccess: (result) => {
           setDraft({ url: '', title: '', role: draft.role });
+          setAdding(false);
           toast.success(result.previewFound ? t('Added', 'Ditambahkan') : t('Added with your title', 'Ditambahkan dengan judul dari isianmu'));
         },
         onError: (error) => toast.error(error.message),
@@ -147,8 +149,8 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
       onError: () => toast.error(t('Could not remove', 'Gagal menghapus')),
     });
 
-  // Loker Indonesia and Indonesian memes come from links admins paste: those
-  // boards and Facebook / LinkedIn / Instagram have no free read API.
+  // Optional extra: a link an admin found on LinkedIn / Glints / Facebook /
+  // Instagram (no free read API there), shown above the automatic items.
   const addForm = (kind: WaShareKind) => {
     const isJob = kind === 'job_id';
     return (
@@ -179,6 +181,7 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
               ))}
             </select>
           )}
+          <Button variant="ghost" onClick={() => setAdding(false)}>{t('Cancel', 'Batal')}</Button>
           <Button onClick={() => addLink(kind)} disabled={createWaShareItem.isPending} className="gap-1.5">
             {createWaShareItem.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             {t('Add', 'Tambah')}
@@ -222,16 +225,27 @@ export default function AdminWaSharing({ enabled }: Readonly<{ enabled: boolean 
     <p className="py-6 text-center text-sm text-muted-foreground">
       {status === 'shared'
         ? t('Nothing shared in the last 30 days.', 'Belum ada yang dibagikan dalam 30 hari terakhir.')
-        : kind === 'job_id'
-          ? t('No vacancies yet. Paste a link above.', 'Belum ada lowongan. Tempel link di atas.')
-          : t('Nothing yet. Press "Refresh" or wait for 05.00 WIB.', 'Belum ada item. Tekan "Ambil ulang" atau tunggu 05.00 WIB.')}
+        : t('Nothing yet. Press "Refresh" or wait for 05.00 WIB.', 'Belum ada item. Tekan "Ambil ulang" atau tunggu 05.00 WIB.')}
     </p>
   );
 
   const renderKind = (kind: WaShareKind) => {
     const body = renderList(kind);
-    if (status === 'new' && (kind === 'job_id' || kind === 'meme')) return <>{addForm(kind)}{body}</>;
-    return body;
+    if (status !== 'new' || (kind !== 'job_id' && kind !== 'meme')) return body;
+    return (
+      <>
+        {adding ? (
+          addForm(kind)
+        ) : (
+          <div className="-mt-1 mb-1 flex justify-end">
+            <Button size="sm" variant="ghost" onClick={() => setAdding(true)} className="h-7 gap-1 text-xs text-muted-foreground">
+              <Plus className="h-3.5 w-3.5" /> {t('Add link', 'Tambah link')}
+            </Button>
+          </div>
+        )}
+        {body}
+      </>
+    );
   };
 
   const renderList = (kind: WaShareKind) => {

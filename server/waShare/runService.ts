@@ -4,8 +4,7 @@ import { pickForKind, urlHash } from './classify';
 import { WA_SHARE_SOURCES } from './sources';
 import { DEFAULT_WA_SHARE_QUOTA, type WaShareCandidate, type WaShareKind, type WaShareQuota, type WaShareRun } from './types';
 
-// job_id has no automatic source any more (pasted by admins).
-const KINDS: WaShareKind[] = ['job_intl', 'meme', 'knowledge'];
+const KINDS: WaShareKind[] = ['job_id', 'job_intl', 'meme', 'knowledge'];
 const SHARED_RETENTION_DAYS = 30;
 /** Pasted vacancies go stale; unshared pasted items are dropped after two weeks. */
 const PASTED_RETENTION_DAYS = 14;
@@ -71,9 +70,6 @@ export const runWaShare = async (trigger: 'cron' | 'manual', triggeredBy: string
     const { error: insertError } = await supabase.from('wa_share_items').upsert(rows, { onConflict: 'url_hash', ignoreDuplicates: true });
     if (insertError) errors.push({ source: `simpan ${kind}`, message: insertError.message });
   }
-
-  // Loker Indonesia is pasted by admins only now; drop automatic leftovers.
-  await supabase.from('wa_share_items').delete().eq('status', 'new').eq('kind', 'job_id').not('run_id', 'is', null);
 
   const cutoff = new Date(Date.now() - SHARED_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
   await supabase.from('wa_share_items').delete().eq('status', 'shared').lt('shared_at', cutoff);
