@@ -73,7 +73,7 @@ export function SpotlightCard({
         {item.href ? <Link href={item.href} className="hover:underline">{item.title}</Link> : item.title}
       </h3>
       <p className="mt-1.5 text-sm text-muted-foreground">{item.maker}</p>
-      <ExpandableText text={item.description} lines={3} className="mt-3" />
+      <ExpandableText text={item.description} className="mt-3" />
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/60 pt-4">
         {onEditLike ? (

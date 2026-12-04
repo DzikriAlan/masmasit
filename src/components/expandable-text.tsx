@@ -12,7 +12,7 @@ import { LinkifiedText } from '@/shared/lib/linkify';
  */
 export function ExpandableText({
   text,
-  lines = 6,
+  lines = 2,
   className,
 }: Readonly<{ text: string; lines?: number; className?: string }>) {
   const { t } = useLang();
