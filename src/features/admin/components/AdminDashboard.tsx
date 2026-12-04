@@ -3,7 +3,7 @@
 import { friendlyError } from '@/shared/lib/friendlyError';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Loader2, Check, X, Users, Briefcase, Code2, GraduationCap, Star, TrendingUp, Settings, Calendar, FolderKanban, Ban, CreditCard, BarChart3, ExternalLink, RotateCcw } from 'lucide-react';
+import { ShieldCheck, Loader2, Check, X, Users, Briefcase, Code2, GraduationCap, Star, TrendingUp, Settings, Calendar, FolderKanban, Ban, CreditCard, BarChart3, ExternalLink, RotateCcw, Building2 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { useLang } from '@/components/language-provider';
@@ -31,6 +31,10 @@ import AdminModeration from '@/features/admin/components/AdminModeration';
 import AdminApplications from '@/features/admin/components/AdminApplications';
 import AdminMembers from '@/features/admin/components/AdminMembers';
 import AdminAgencies from '@/features/admin/components/AdminAgencies';
+import AdminApprovalSection from '@/features/admin/components/AdminApprovalSection';
+import AdminWaSharing from '@/features/admin/components/AdminWaSharing';
+
+const APPROVAL_KEYS = ['events', 'companies', 'agencies', 'teamCollabs', 'people'] as const;
 
 const AGENCY_PROJECT_STATUSES = [
   { value: 'requested', en: 'Requested', id: 'Diajukan' },
@@ -47,7 +51,9 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [settingsForm, setSettingsForm] = useState<any>(null);
-  const [pendingOnly, setPendingOnly] = useState(true);
+  // The approvals tab only shows what still needs a decision.
+  const pendingOnly = true;
+  const [openApprovals, setOpenApprovals] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!loading) {
@@ -98,14 +104,14 @@ export default function AdminDashboard() {
   const stats = fetchAdminStats.data ?? { members: 0, jobs: 0, projects: 0, courses: 0, bookings: 0, agencyProjects: 0 };
   const savingSettings = changeAdminSettings.isPending;
 
-  // Approvals default to the queue that still needs a decision; the toggle
-  // reveals the full history.
   const visibleCompanies = pendingOnly
     ? companies.filter((c) => c.approval_status === 'pending')
     : companies;
   const visiblePeople = pendingOnly
     ? coaches.filter((c) => c.coach_approved === 'pending' || c.talent_approved === 'pending')
     : coaches;
+  const approvalWaiting = pendingEvents.length + visibleCompanies.length + pendingAgencies.length + openTeamCollabs.length + visiblePeople.length;
+  const allApprovalsOpen = APPROVAL_KEYS.every((key) => openApprovals[key]);
   const pagedEvents = usePagination(pendingEvents);
   const pagedCompanies = usePagination(visibleCompanies);
   const pagedAgencies = usePagination(pendingAgencies);
@@ -306,16 +312,29 @@ export default function AdminDashboard() {
 
           {/* Approvals */}
           <TabsContent value="approvals" className="space-y-6">
-            <div className="flex justify-end">
-              <Button size="sm" variant="outline" onClick={() => setPendingOnly(!pendingOnly)} className="gap-2">
-                {pendingOnly ? t('Show all', 'Tampilkan semua') : t('Show pending only', 'Tampilkan yang menunggu saja')}
+            <AdminWaSharing enabled={authChecked} />
+
+            <div className="flex items-center gap-3">
+              <h3 className="font-display text-base font-semibold">{t('Approvals', 'Approval')}</h3>
+              <span className="text-sm text-muted-foreground">{approvalWaiting} {t('waiting for a decision', 'menunggu keputusan')}</span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="ml-auto"
+                onClick={() => setOpenApprovals(allApprovalsOpen ? {} : Object.fromEntries(APPROVAL_KEYS.map((k) => [k, true])))}
+              >
+                {allApprovalsOpen ? t('Collapse all', 'Tutup semua') : t('Open all', 'Buka semua')}
               </Button>
             </div>
 
             {/* Events awaiting approval */}
-            <Card className="glass">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Calendar className="h-5 w-5" /> {t('Event Approvals', 'Approval Event')}</CardTitle></CardHeader>
-              <CardContent>
+            <AdminApprovalSection
+              title={t('Event Approvals', 'Approval Event')}
+              icon={<Calendar />}
+              count={pendingEvents.length}
+              open={!!openApprovals.events}
+              onOpenChange={(value) => setOpenApprovals((prev) => ({ ...prev, events: value }))}
+            >
                 {pendingEvents.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('No events waiting for approval.', 'Tidak ada event yang menunggu persetujuan.')}</p>
                 ) : (
@@ -338,13 +357,16 @@ export default function AdminDashboard() {
                     <Pager className="mt-4" {...pagedEvents.pager} />
                   </div>
                 )}
-              </CardContent>
-            </Card>
+            </AdminApprovalSection>
 
             {/* Companies */}
-            <Card className="glass">
-              <CardHeader><CardTitle>{t('Company Approvals', 'Approval Perusahaan')}</CardTitle></CardHeader>
-              <CardContent>
+            <AdminApprovalSection
+              title={t('Company Approvals', 'Approval Perusahaan')}
+              icon={<Building2 />}
+              count={visibleCompanies.length}
+              open={!!openApprovals.companies}
+              onOpenChange={(value) => setOpenApprovals((prev) => ({ ...prev, companies: value }))}
+            >
                 {visibleCompanies.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('Nothing waiting for a decision.', 'Tidak ada yang menunggu keputusan.')}</p>
                 ) : (
@@ -369,13 +391,16 @@ export default function AdminDashboard() {
                     <Pager className="mt-4" {...pagedCompanies.pager} />
                   </div>
                 )}
-              </CardContent>
-            </Card>
+            </AdminApprovalSection>
 
             {/* Agencies — REST.md Bagian 7: "pola sama seperti approval company" */}
-            <Card className="glass">
-              <CardHeader><CardTitle>{t('Agency Approvals', 'Approval Agency')}</CardTitle></CardHeader>
-              <CardContent>
+            <AdminApprovalSection
+              title={t('Agency Approvals', 'Approval Agency')}
+              icon={<FolderKanban />}
+              count={pendingAgencies.length}
+              open={!!openApprovals.agencies}
+              onOpenChange={(value) => setOpenApprovals((prev) => ({ ...prev, agencies: value }))}
+            >
                 {pendingAgencies.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('Nothing waiting for a decision.', 'Tidak ada yang menunggu keputusan.')}</p>
                 ) : (
@@ -395,14 +420,17 @@ export default function AdminDashboard() {
                     <Pager className="mt-4" {...pagedAgencies.pager} />
                   </div>
                 )}
-              </CardContent>
-            </Card>
+            </AdminApprovalSection>
 
             {/* Team Collabs matching — REST.md Bagian 6.2: human-in-the-loop,
                 naming who a team was matched with hands both sides to WhatsApp. */}
-            <Card className="glass">
-              <CardHeader><CardTitle>{t('Team Collabs Matching', 'Pencocokan Team Collabs')}</CardTitle></CardHeader>
-              <CardContent>
+            <AdminApprovalSection
+              title={t('Team Collabs Matching', 'Pencocokan Team Collabs')}
+              icon={<Users />}
+              count={openTeamCollabs.length}
+              open={!!openApprovals.teamCollabs}
+              onOpenChange={(value) => setOpenApprovals((prev) => ({ ...prev, teamCollabs: value }))}
+            >
                 {openTeamCollabs.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('No open listings.', 'Tidak ada listing terbuka.')}</p>
                 ) : (
@@ -430,13 +458,16 @@ export default function AdminDashboard() {
                     <Pager className="mt-4" {...pagedTeamCollabs.pager} />
                   </div>
                 )}
-              </CardContent>
-            </Card>
+            </AdminApprovalSection>
 
             {/* Coaches & Talents */}
-            <Card className="glass">
-              <CardHeader><CardTitle>{t('Coach & Talent Approvals', 'Approval Coach & Talent')}</CardTitle></CardHeader>
-              <CardContent>
+            <AdminApprovalSection
+              title={t('Coach & Talent Approvals', 'Approval Coach & Talent')}
+              icon={<GraduationCap />}
+              count={visiblePeople.length}
+              open={!!openApprovals.people}
+              onOpenChange={(value) => setOpenApprovals((prev) => ({ ...prev, people: value }))}
+            >
                 {visiblePeople.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('No applications yet.', 'Belum ada pendaftaran.')}</p>
                 ) : (
@@ -478,8 +509,7 @@ export default function AdminDashboard() {
                     <Pager className="mt-4" {...pagedPeople.pager} />
                   </div>
                 )}
-              </CardContent>
-            </Card>
+            </AdminApprovalSection>
           </TabsContent>
 
           {/* Payments */}
