@@ -286,7 +286,7 @@ export default function BuildsList() {
                           <span>{build.postedAt}</span>
                         </p>
                         <h3 className="mt-1 font-semibold leading-snug">{build.title}</h3>
-                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground text-pretty">{build.description}</p>
+                        <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground text-pretty">{build.description}</p>
                         <BuildsImagesGallery images={build.images} title={build.title} />
 
                         <div className="mt-4 flex flex-wrap items-center gap-4">
