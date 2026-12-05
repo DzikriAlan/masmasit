@@ -1,7 +1,7 @@
 import { getServiceSupabase } from '@server/supabase';
 
 import { pickForKind, urlHash } from './classify';
-import { WA_SHARE_SOURCES } from './sources';
+import { JOB_MAX_AGE_DAYS, WA_SHARE_SOURCES } from './sources';
 import { DEFAULT_WA_SHARE_QUOTA, type WaShareCandidate, type WaShareKind, type WaShareQuota, type WaShareRun } from './types';
 
 const KINDS: WaShareKind[] = ['job_id', 'job_intl', 'meme', 'knowledge'];
@@ -70,6 +70,11 @@ export const runWaShare = async (trigger: 'cron' | 'manual', triggeredBy: string
     const { error: insertError } = await supabase.from('wa_share_items').upsert(rows, { onConflict: 'url_hash', ignoreDuplicates: true });
     if (insertError) errors.push({ source: `simpan ${kind}`, message: insertError.message });
   }
+
+  // A day without new vacancies keeps the old list, so drop automatic jobs
+  // that have passed the freshness limit instead of leaving them up.
+  const jobCutoff = new Date(Date.now() - JOB_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await supabase.from('wa_share_items').delete().eq('status', 'new').in('kind', ['job_id', 'job_intl']).not('run_id', 'is', null).lt('published_at', jobCutoff);
 
   const cutoff = new Date(Date.now() - SHARED_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
   await supabase.from('wa_share_items').delete().eq('status', 'shared').lt('shared_at', cutoff);

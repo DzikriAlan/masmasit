@@ -13,6 +13,8 @@ import type { WaShareCandidate } from './types';
 const SITE_URL = 'https://www.masmasit.online';
 const USER_AGENT = 'MasmasIT-WA-Share/1.0 (+https://www.masmasit.online)';
 const DAY = 24 * 60 * 60 * 1000;
+/** Vacancies older than this are skipped: the community only wants fresh ones. */
+export const JOB_MAX_AGE_DAYS = 3;
 
 const fetchWithTimeout = async (url: string, init: RequestInit = {}) => {
   const res = await fetch(url, {
@@ -58,7 +60,7 @@ const masmasitJobs: WaShareSource = {
       .select('id, title, location, job_type, created_at, deadline, companies(name)')
       .eq('status', 'open')
       .or(`deadline.is.null,deadline.gte.${today}`)
-      .gte('created_at', new Date(Date.now() - 30 * DAY).toISOString())
+      .gte('created_at', new Date(Date.now() - JOB_MAX_AGE_DAYS * DAY).toISOString())
       .order('created_at', { ascending: false })
       .limit(50);
     if (error) throw new Error(error.message);
@@ -107,7 +109,7 @@ const himalayasIndonesia: WaShareSource = {
       if (countries.length !== 1 || countries[0] !== 'Indonesia') return [];
       const published = new Date(Number(job.pubDate) * 1000).toISOString();
       const url = job.applicationLink ?? job.guid;
-      if (!url || !within(published, 14)) return [];
+      if (!url || !within(published, JOB_MAX_AGE_DAYS)) return [];
       return [{
         kind: 'job_id' as const,
         role: classifyRole(job.title),
@@ -140,7 +142,7 @@ const himalayasAbroad: WaShareSource = {
       if (countries.length === 1 && countries[0] === 'Indonesia') return [];
       const published = new Date(Number(job.pubDate) * 1000).toISOString();
       const url = job.applicationLink ?? job.guid;
-      if (!url || !within(published, 14)) return [];
+      if (!url || !within(published, JOB_MAX_AGE_DAYS)) return [];
       const where = countries.length === 0 ? 'Worldwide' : countries.length > 3 ? `${countries.length} negara` : countries.join(', ');
       return [{
         kind: 'job_intl' as const,
@@ -177,7 +179,7 @@ const remotive: WaShareSource = {
       categories.map((category) => getJson<{ jobs?: RemotiveJob[] }>(`https://remotive.com/api/remote-jobs?category=${category}&limit=50`))
     );
     return pages.flatMap((page) => page.jobs ?? []).flatMap((job) => {
-      if (!within(job.publication_date, 14)) return [];
+      if (!within(job.publication_date, JOB_MAX_AGE_DAYS)) return [];
       return [{
         kind: 'job_intl' as const,
         role: classifyRole(job.title),
@@ -209,7 +211,7 @@ const jobicy: WaShareSource = {
   fetch: async () => {
     const page = await getJson<{ jobs?: JobicyJob[] }>('https://jobicy.com/api/v2/remote-jobs?count=100');
     return (page.jobs ?? []).flatMap((job) => {
-      if (!within(job.pubDate, 14)) return [];
+      if (!within(job.pubDate, JOB_MAX_AGE_DAYS)) return [];
       return [{
         kind: 'job_intl' as const,
         role: classifyRole(job.jobTitle),
