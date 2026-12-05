@@ -92,7 +92,7 @@ interface HimalayasJob {
   guid?: string;
 }
 
-/** Himalayas: remote jobs whose hiring countries include Indonesia. */
+/** Himalayas: jobs that hire in Indonesia only (no other country accepted). */
 const himalayasIndonesia: WaShareSource = {
   name: 'Himalayas',
   fetch: async () => {
@@ -102,8 +102,9 @@ const himalayasIndonesia: WaShareSource = {
     );
     return pages.flatMap((page) => page.jobs ?? []).flatMap((job) => {
       const countries = job.locationRestrictions ?? [];
-      // Only listings aimed at Indonesia, not "anywhere in 80 countries".
-      if (!countries.includes('Indonesia') || countries.length > 5) return [];
+      // Indonesia only: drops multi-country remote roles. Himalayas has no
+      // company HQ data, so a foreign company hiring only in Indonesia still passes.
+      if (countries.length !== 1 || countries[0] !== 'Indonesia') return [];
       const published = new Date(Number(job.pubDate) * 1000).toISOString();
       const url = job.applicationLink ?? job.guid;
       if (!url || !within(published, 14)) return [];
@@ -111,7 +112,7 @@ const himalayasIndonesia: WaShareSource = {
         kind: 'job_id' as const,
         role: classifyRole(job.title),
         title: job.title,
-        summary: [job.companyName, countries.length === 1 ? 'Indonesia · Remote' : 'Remote (termasuk Indonesia)', job.employmentType].filter(Boolean).join(' · '),
+        summary: [job.companyName, 'Indonesia · Remote', job.employmentType].filter(Boolean).join(' · '),
         url,
         source: 'Himalayas',
         author: job.companyName,
@@ -135,8 +136,8 @@ const himalayasAbroad: WaShareSource = {
     const pages = await Promise.all(queries.map((q) => getJson<{ jobs?: HimalayasJob[] }>(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(q)}`)));
     return pages.flatMap((page) => page.jobs ?? []).flatMap((job) => {
       const countries = job.locationRestrictions ?? [];
-      // Abroad means abroad: listings aimed at Indonesia are left out.
-      if (countries.includes('Indonesia') && countries.length <= 5) return [];
+      // Indonesia-only listings belong to Loker Indonesia; multi-country ones stay here.
+      if (countries.length === 1 && countries[0] === 'Indonesia') return [];
       const published = new Date(Number(job.pubDate) * 1000).toISOString();
       const url = job.applicationLink ?? job.guid;
       if (!url || !within(published, 14)) return [];
