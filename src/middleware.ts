@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
-const protectedPaths = ['/app/dashboard', '/app/admin', '/app/coach', '/app/pesan', '/app/profile', '/app/onboarding', '/app/activity', '/app/jobs/applicants'];
+const protectedPaths = ['/app/dashboard', '/app/admin', '/app/coach', '/app/pesan', '/app/profile', '/app/onboarding', '/app/activity', '/app/jobs/applicants', '/app/pay'];
 const signedOutOnlyPaths = ['/login', '/register'];
 
 // Same-origin paths only; a backslash is rejected because browsers read `/\x` as `//x`.

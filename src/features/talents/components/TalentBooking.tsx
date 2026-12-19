@@ -44,16 +44,20 @@ export default function TalentBooking() {
   const adminFee = settings ? Number(settings.talent_admin_fee_percentage) : 15;
   const goakalUrl = settings?.goakal_bookings_url ?? null;
 
+  // Mentoring has a fixed price set by the talent (migration 042 enforces it
+  // on insert); consultation keeps the talent's rate as a starting proposal.
+  const offersMentoring = Boolean(talent?.mentoring_active && talent?.mentoring_price);
+  const isMentoring = booking.booking_type === 'mentoring' && offersMentoring;
   // The talent's own rate seeds the amount; 500k stays the fallback when unset.
   const defaultAmount = String(talent?.hourly_rate ?? 500000);
-  const bookingAmount = booking.amount || defaultAmount;
+  const bookingAmount = isMentoring ? String(talent?.mentoring_price) : booking.amount || defaultAmount;
   // One number drives the fee summary, the Confirm button and the payload, so
   // the prefilled session rate counts without being retyped.
   const amountValue = Number.parseInt(bookingAmount, 10) || 0;
   const netAmount = amountValue * (1 - adminFee / 100);
   const adminFeeAmount = amountValue - Math.round(netAmount);
   const isGuestInfoMissing = !user && (!booking.external_name.trim() || !booking.external_email.trim());
-  const isConfirmDisabled = saving || !booking.scheduled_at || amountValue <= 0 || isGuestInfoMissing;
+  const isConfirmDisabled = saving || !booking.scheduled_at || amountValue <= 0 || isGuestInfoMissing || (isMentoring && !user);
   const getSlotLabel = (iso: string) =>
     new Date(iso).toLocaleString(lang === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const bookedSlots = (fetchTalentsBookedSlots.data ?? []).map((slot) => getSlotLabel(slot.scheduled_at));
@@ -178,7 +182,7 @@ export default function TalentBooking() {
                 <PaymentCard
                   table="bookings"
                   recordId={bookingId}
-                  itemName={t('Talent Booking', 'Booking Talent')}
+                  itemName={isMentoring ? t('Mentoring 1on1', 'Mentoring 1on1') : t('Talent Booking', 'Booking Talent')}
                   amount={amountValue}
                   paymentStatus={paymentStatus}
                   paymentLinkUrl={null}
@@ -226,9 +230,19 @@ export default function TalentBooking() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="consultation">{t('Consultation', 'Konsultasi')}</SelectItem>
-                    <SelectItem value="mentoring">{t('Mentoring', 'Mentoring')}</SelectItem>
+                    {offersMentoring && (
+                      <SelectItem value="mentoring">
+                        {t('Mentoring 1on1', 'Mentoring 1on1')} · Rp {Number(talent.mentoring_price).toLocaleString('id-ID')} / {talent.mentoring_duration_minutes ?? 60} {t('min', 'menit')}
+                      </SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
+                {isMentoring && talent.mentoring_topics && (
+                  <p className="text-xs text-muted-foreground">{t('Topics', 'Topik')}: {talent.mentoring_topics}</p>
+                )}
+                {isMentoring && !user && (
+                  <p className="text-xs text-destructive">{t('Sign in to book and pay for mentoring.', 'Masuk untuk memesan dan membayar mentoring.')}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="schedule">{t('Date & Time', 'Tanggal & Waktu')}</Label>
@@ -241,7 +255,18 @@ export default function TalentBooking() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">{t('Amount (IDR)', 'Jumlah (IDR)')}</Label>
-                <Input id="amount" type="number" value={bookingAmount} onChange={(e) => setBooking({ ...booking, amount: e.target.value })} placeholder={defaultAmount} />
+                <Input
+                  id="amount"
+                  type="number"
+                  value={bookingAmount}
+                  readOnly={isMentoring}
+                  disabled={isMentoring}
+                  onChange={(e) => setBooking({ ...booking, amount: e.target.value })}
+                  placeholder={defaultAmount}
+                />
+                {isMentoring && (
+                  <p className="text-xs text-muted-foreground">{t('Fixed price set by the talent.', 'Harga tetap dari talent.')}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="notes">{t('Notes (optional)', 'Catatan (opsional)')}</Label>

@@ -6,6 +6,7 @@ import { updateAdminPayment, PAYMENT_TABLES } from '@server/admin/adminService';
 import type { PaymentTable } from '@server/admin/adminService';
 import { checkAffected, checkRegionAccess } from '@server/admin/adminRegion';
 import { postAuditLog } from '@server/audit/auditService';
+import { getLatestCheckoutFor, updateCheckoutDecision } from '@server/payments/checkoutService';
 
 /** Body `{ action: 'paid' | 'reset', subField?: 'dp' | 'final' }` (subField for agency_projects). */
 export const PATCH = async (req: NextRequest, { params }: { params: { table: string; id: string } }) =>
@@ -32,6 +33,26 @@ export const PATCH = async (req: NextRequest, { params }: { params: { table: str
 
     const denied = await checkRegionAccess(ctx, table, params.id);
     if (denied) return denied;
+
+    // A QRIS checkout still open for this row is decided through the checkout,
+    // so the Telegram message, the payer notification and the fee snapshot
+    // stay in step with what the admin did here.
+    const latest = await getLatestCheckoutFor(table, params.id, subField ?? null);
+    if (latest && (latest.status === 'pending' || latest.status === 'reported')) {
+      try {
+        await updateCheckoutDecision({
+          checkoutId: latest.id,
+          action: body.action === 'paid' ? 'paid' : 'rejected',
+          via: 'admin',
+          actorUserId: ctx.user.id,
+          actorLabel: ctx.user.email ?? 'admin',
+          reason: body.action === 'paid' ? null : 'Direset admin dari halaman Admin.',
+        });
+      } catch (error) {
+        return failureJson(error);
+      }
+      return successJson(null, body.action === 'paid' ? 'Payment marked as paid successfully' : 'Payment reset successfully');
+    }
 
     const { data, error } = await updateAdminPayment(table, params.id, body.action, ctx.user.id, subField);
     if (error) return failureJson(error);

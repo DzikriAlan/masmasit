@@ -9,6 +9,8 @@ import { useLang } from '@/components/language-provider';
 import { usePostJobControllers } from '@/features/jobs/controllers/jobsControllers';
 import { useJobsReferenceControllers } from '@/features/jobs/controllers/jobsEditControllers';
 import { JobsPostingFields, type JobsPostingValues } from '@/features/jobs/components/JobsPostingFields';
+import { JobsCsvTools } from '@/features/jobs/components/JobsCsvTools';
+import { JobsDrafts } from '@/features/jobs/components/JobsDrafts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -118,6 +120,7 @@ export default function PostJob() {
         )}
 
         {company && company.approval_status === 'approved' && (
+          <div className="space-y-6">
           <Card className="glass">
             <CardHeader>
               <div className="mb-2 flex items-center gap-2 text-primary"><Briefcase className="h-5 w-5" /></div>
@@ -137,6 +140,9 @@ export default function PostJob() {
               </Button>
             </CardContent>
           </Card>
+          <JobsCsvTools companyId={company.id} />
+          <JobsDrafts companyId={company.id} />
+          </div>
         )}
       </div>
     </AppShell>

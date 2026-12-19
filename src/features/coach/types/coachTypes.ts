@@ -1,3 +1,6 @@
+/** courses.status (migration 040). Only 'active' shows in the catalogue. */
+export type CoachCourseStatus = 'draft' | 'active' | 'inactive';
+
 export interface DataCoachMaterial {
   id: string;
   title: string;
@@ -40,6 +43,7 @@ export interface DataCoachCourses {
   level: string;
   category: string | null;
   price: number;
+  status: CoachCourseStatus;
   enrollments?: { id: string }[];
   course_modules?: DataCoachModule[];
 }
@@ -51,6 +55,7 @@ export interface PayloadPostCoachCourses {
   level: string;
   category: string | null;
   price: number;
+  status: CoachCourseStatus;
 }
 
 export interface PayloadUpdateCoachCourses {
@@ -59,6 +64,11 @@ export interface PayloadUpdateCoachCourses {
   level: string;
   category: string | null;
   price: number;
+  status: CoachCourseStatus;
+}
+
+export interface PayloadUpdateCoachCoursesStatus {
+  status: CoachCourseStatus;
 }
 
 export interface DataCoachCoursesParticipant {

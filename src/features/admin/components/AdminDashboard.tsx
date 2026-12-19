@@ -31,6 +31,9 @@ import AdminModeration from '@/features/admin/components/AdminModeration';
 import AdminApplications from '@/features/admin/components/AdminApplications';
 import AdminMembers from '@/features/admin/components/AdminMembers';
 import AdminAgencies from '@/features/admin/components/AdminAgencies';
+import AdminPayouts from '@/features/admin/components/AdminPayouts';
+import { useAdminPaymentTelegramControllers } from '@/features/admin/controllers/adminControllers';
+import { getQrisMerchantName, getQrisValidationError } from '@/shared/lib/qris';
 
 const AGENCY_PROJECT_STATUSES = [
   { value: 'requested', en: 'Requested', id: 'Diajukan' },
@@ -124,6 +127,18 @@ export default function AdminDashboard() {
     if (fetchAdminSettings.data && !settingsForm) setSettingsForm(fetchAdminSettings.data);
   }, [fetchAdminSettings.data, settingsForm]);
 
+  const { storeAdminPaymentTelegram } = useAdminPaymentTelegramControllers();
+  const submitPaymentTelegram = async (row: DataAdminPayments) => {
+    if (!row.checkoutId) return;
+    try {
+      await storeAdminPaymentTelegram.mutateAsync(row.checkoutId);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('Telegram send failed', 'Gagal mengirim Telegram'));
+      return;
+    }
+    toast.success(t('Sent to Telegram', 'Terkirim ke Telegram'));
+  };
+
   const modifyPaymentPaid = async (row: DataAdminPayments) => {
     try {
       await changeAdminPaymentPaid.mutateAsync({ table: row.table, id: row.id, subField: row.subField });
@@ -165,6 +180,12 @@ export default function AdminDashboard() {
   };
 
   const saveSettings = async () => {
+    const qris = settings.qris_payload?.trim() || null;
+    const qrisError = qris ? getQrisValidationError(qris) : null;
+    if (qrisError) {
+      toast.error(qrisError);
+      return;
+    }
     try {
       await changeAdminSettings.mutateAsync({
         id: settings.id,
@@ -180,6 +201,11 @@ export default function AdminDashboard() {
           goakal_agency_url: settings.goakal_agency_url ?? null,
           goakal_courses_url: settings.goakal_courses_url ?? null,
           goakal_events_url: settings.goakal_events_url ?? null,
+          qris_payload: qris,
+          qris_merchant_name: settings.qris_merchant_name?.trim() || (qris ? getQrisMerchantName(qris) : null),
+          course_admin_fee_percentage: parseFloat(settings.course_admin_fee_percentage),
+          event_admin_fee_percentage: parseFloat(settings.event_admin_fee_percentage),
+          gathering_admin_fee_percentage: parseFloat(settings.gathering_admin_fee_percentage),
         },
       });
     } catch {
@@ -297,6 +323,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="users">{t('User Activity', 'Aktivitas User')}</TabsTrigger>
             <TabsTrigger value="onboarding">{t('Onboarding', 'Onboarding')}</TabsTrigger>
             <TabsTrigger value="fees">{t('Fee Management', 'Kelola Biaya')}</TabsTrigger>
+            {roles.includes('super_admin') && <TabsTrigger value="payouts">{t('Payouts', 'Payout')}</TabsTrigger>}
             <TabsTrigger value="moderation">{t('Moderation', 'Moderasi')}</TabsTrigger>
             <TabsTrigger value="catalog">{t('Catalog', 'Katalog')}</TabsTrigger>
             <TabsTrigger value="roles">{t('Roles', 'Peran')}</TabsTrigger>
@@ -509,9 +536,23 @@ export default function AdminDashboard() {
                             <p className="mt-1 text-sm text-muted-foreground">
                               {t('Amount', 'Jumlah')}: <span className="font-medium text-foreground">{new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(row.amount)}</span>
                             </p>
+                            {row.checkoutAmount != null && (
+                              <p className="mt-1 text-sm">
+                                {t('QRIS transfer to match', 'Transfer QRIS untuk dicocokkan')}:{' '}
+                                <span className="rounded bg-primary/10 px-1 font-semibold tabular-nums text-primary">
+                                  {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(row.checkoutAmount)}
+                                </span>
+                                {row.checkoutStatus === 'pending' && <span className="ml-1 text-xs text-muted-foreground">({t('not reported yet', 'belum dilaporkan')})</span>}
+                              </p>
+                            )}
                             {row.note && <p className="mt-1 text-xs text-muted-foreground">{t('Note', 'Catatan')}: {row.note}</p>}
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
+                            {row.checkoutStatus === 'reported' && (
+                              <Button size="sm" variant="ghost" onClick={() => submitPaymentTelegram(row)} disabled={storeAdminPaymentTelegram.isPending}>
+                                {t('Resend Telegram', 'Kirim ulang Telegram')}
+                              </Button>
+                            )}
                             <Button size="sm" onClick={() => modifyPaymentPaid(row)} className="gap-1"><Check className="h-3.5 w-3.5" /> {t('Mark Paid', 'Tandai Lunas')}</Button>
                             <Button size="sm" variant="outline" onClick={() => modifyPaymentReset(row)} className="gap-1"><RotateCcw className="h-3.5 w-3.5" /> {t('Reset', 'Reset')}</Button>
                           </div>
@@ -570,6 +611,12 @@ export default function AdminDashboard() {
             <AnalyticsCharts data={analyticsData} t={t} />
           </TabsContent>
 
+          {roles.includes('super_admin') && (
+            <TabsContent value="payouts">
+              <AdminPayouts enabled={authChecked} />
+            </TabsContent>
+          )}
+
           {/* Fee Management */}
           <TabsContent value="fees">
             <Card className="glass">
@@ -592,6 +639,58 @@ export default function AdminDashboard() {
                         <Label htmlFor="ars">{t('Agency Revenue Share (%)', 'Revenue Share Agency (%)')}</Label>
                         <Input id="ars" type="number" step="0.01" value={settings.agency_revenue_share_percentage} onChange={(e) => setSettings({ ...settings, agency_revenue_share_percentage: e.target.value })} />
                         <p className="text-xs text-muted-foreground">{t('Applied on final payment', 'Diterapkan pada pembayaran akhir')}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="caf">{t('Course Admin Fee (%)', 'Biaya Admin Kursus (%)')}</Label>
+                        <Input id="caf" type="number" step="0.01" min="0" max="100" value={settings.course_admin_fee_percentage ?? ''} onChange={(e) => setSettings({ ...settings, course_admin_fee_percentage: e.target.value })} />
+                        <p className="text-xs text-muted-foreground">{t('Deducted from each paid course', 'Dipotong dari setiap kursus berbayar')}</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="eaf">{t('Event Admin Fee (%)', 'Biaya Admin Event (%)')}</Label>
+                        <Input id="eaf" type="number" step="0.01" min="0" max="100" value={settings.event_admin_fee_percentage ?? ''} onChange={(e) => setSettings({ ...settings, event_admin_fee_percentage: e.target.value })} />
+                        <p className="text-xs text-muted-foreground">{t('Deducted from each paid event ticket', 'Dipotong dari setiap tiket event berbayar')}</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="gaf">{t('Gathering Admin Fee (%)', 'Biaya Admin Gathering (%)')}</Label>
+                        <Input id="gaf" type="number" step="0.01" min="0" max="100" value={settings.gathering_admin_fee_percentage ?? ''} onChange={(e) => setSettings({ ...settings, gathering_admin_fee_percentage: e.target.value })} />
+                        <p className="text-xs text-muted-foreground">{t('Deducted from each gathering ticket', 'Dipotong dari setiap tiket gathering')}</p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t('Fees are saved on each payment when it is created; changing them never alters past payments.', 'Fee disimpan di setiap pembayaran saat dibuat; mengubahnya tidak mengubah pembayaran lama.')}
+                    </p>
+
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-semibold">{t('QRIS (GoPay merchant)', 'QRIS (GoPay merchant)')}</h4>
+                      <p className="text-xs text-muted-foreground">
+                        {t(
+                          'Paste the text your static QRIS decodes to (scan it with any QR reader). Once set, every payment uses QRIS with the amount filled in, and the GoAkal links below are hidden. Leave empty to keep GoAkal.',
+                          'Tempel teks hasil scan QRIS statis (pakai aplikasi pembaca QR apa saja). Setelah diisi, semua pembayaran memakai QRIS dengan nominal otomatis dan link GoAkal di bawah disembunyikan. Kosongkan untuk tetap memakai GoAkal.'
+                        )}
+                      </p>
+                      <div className="space-y-2">
+                        <Label htmlFor="qris">{t('Static QRIS text', 'Teks QRIS statis')}</Label>
+                        <textarea
+                          id="qris"
+                          rows={3}
+                          spellCheck={false}
+                          className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+                          value={settings.qris_payload ?? ''}
+                          onChange={(e) => setSettings({ ...settings, qris_payload: e.target.value })}
+                          placeholder="00020101021126..."
+                        />
+                        {settings.qris_payload?.trim() && (
+                          <p className={`text-xs ${getQrisValidationError(settings.qris_payload) ? 'text-destructive' : 'text-success'}`}>
+                            {getQrisValidationError(settings.qris_payload) ?? `${t('Valid QRIS', 'QRIS valid')} · ${getQrisMerchantName(settings.qris_payload) ?? ''}`}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="qmn">{t('Name shown under the QR', 'Nama di bawah QR')}</Label>
+                        <Input id="qmn" value={settings.qris_merchant_name ?? ''} onChange={(e) => setSettings({ ...settings, qris_merchant_name: e.target.value })} placeholder="GoPay · MasmasIT" />
                       </div>
                     </div>
 

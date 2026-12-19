@@ -25,7 +25,7 @@ export default async function sitemap() {
   const [jobs, projects, courses, events, profiles] = await Promise.all([
     supabase.from('jobs').select('id, created_at').eq('status', 'open'),
     supabase.from('projects').select('id, created_at').eq('status', 'open'),
-    supabase.from('courses').select('id, created_at'),
+    supabase.from('courses').select('id, created_at').eq('status', 'active'),
     // /events/[id] exists now; only approved, non-cancelled upcoming events are listed.
     supabase
       .from('events')

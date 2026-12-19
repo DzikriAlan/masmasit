@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Clock, CreditCard, ExternalLink, Loader2, Send } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { CheckCircle2, Clock, CreditCard, ExternalLink, Loader2, QrCode, Send } from 'lucide-react';
 
 import { useLang } from '@/components/language-provider';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PAYMENT_PROVIDER } from '@/shared/lib/external';
+import { usePaymentsControllers, useQrisEnabled } from '@/features/payments/controllers/paymentsControllers';
 
 interface Props {
   title: string;
@@ -19,6 +22,9 @@ interface Props {
   paymentNote: string | null;
   submitting: boolean;
   onSubmitConfirmation: (note: string | null) => void;
+  /** agency_projects row and stage, for the QRIS checkout. */
+  projectId: string;
+  stage: 'dp' | 'final';
 }
 
 /**
@@ -36,8 +42,22 @@ export function ActivityRequestPayment({
   paymentNote,
   submitting,
   onSubmitConfirmation,
+  projectId,
+  stage,
 }: Props) {
   const { t } = useLang();
+  const router = useRouter();
+  const { enabled: qrisEnabled } = useQrisEnabled();
+  const { storePaymentsCheckout } = usePaymentsControllers();
+
+  const loadQrisCheckout = async () => {
+    try {
+      const data = await storePaymentsCheckout.mutateAsync({ table: 'agency_projects', id: projectId, subField: stage });
+      router.push(`/app/pay/${data.checkout.id}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('Could not open the QRIS payment', 'Gagal membuka pembayaran QRIS'));
+    }
+  };
   const [note, setNote] = useState(paymentNote ?? '');
 
   const statusConfig: Record<string, { label: string; variant: 'secondary' | 'default' | 'outline'; color: string; icon: typeof Clock }> = {
@@ -61,7 +81,14 @@ export function ActivityRequestPayment({
         <span className="font-bold">{formattedAmount}</span>
       </div>
 
-      {paymentStatus !== 'paid' && (
+      {paymentStatus !== 'paid' && qrisEnabled && (
+        <Button size="sm" className="w-full gap-2" onClick={loadQrisCheckout} disabled={storePaymentsCheckout.isPending}>
+          {storePaymentsCheckout.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+          {isAwaiting ? t('View payment status', 'Lihat status pembayaran') : t('Pay with QRIS', 'Bayar dengan QRIS')}
+        </Button>
+      )}
+
+      {paymentStatus !== 'paid' && !qrisEnabled && (
         <>
           {payUrl && (
             <div className="space-y-2">

@@ -9,10 +9,36 @@ export interface PayloadPostEvents {
   is_paid: boolean;
   price: number | null;
   region_id: string;
+  event_kind?: 'event' | 'gathering';
+  partner_name?: string | null;
+  partner_url?: string | null;
 }
 
 export interface PayloadPostEventsRsvp {
   event_id: string;
+  /** Ticket package of a gathering (migration 043). */
+  package_id?: string | null;
+}
+
+export interface PayloadPostEventsPackages {
+  event_id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  quota: number;
+  sort_order: number;
+}
+
+export interface DataEventsPackage {
+  id: string;
+  event_id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  quota: number;
+  sort_order: number;
+  /** Seats already taken (get_event_package_availability). */
+  taken: number;
 }
 
 export interface DataEvents {
@@ -30,6 +56,9 @@ export interface DataEvents {
   approval_status: string;
   created_by: string | null;
   status?: string;
+  event_kind?: 'event' | 'gathering';
+  partner_name?: string | null;
+  partner_url?: string | null;
 }
 
 export interface DataEventsDetail extends DataEvents {
@@ -46,6 +75,8 @@ export interface PayloadUpdateEvents {
   is_paid: boolean;
   price: number | null;
   region_id: string;
+  partner_name?: string | null;
+  partner_url?: string | null;
 }
 
 export interface DataEventsAttendee {
@@ -62,6 +93,7 @@ export interface DataEventsMyRsvp {
   id: string;
   payment_status: string;
   payment_note: string | null;
+  package_id?: string | null;
 }
 
 export interface DataEventsRegions {

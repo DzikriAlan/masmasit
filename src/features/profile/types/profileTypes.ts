@@ -8,6 +8,10 @@ export interface PayloadPatchProfile {
   calendly_url: string;
   avatar_url: string | null;
   hourly_rate: number | null;
+  mentoring_active?: boolean;
+  mentoring_price?: number | null;
+  mentoring_duration_minutes?: number;
+  mentoring_topics?: string | null;
   fields?: string[];
   experience_level?: string | null;
   join_goals?: string[];

@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, CalendarDays, CheckCircle2, Loader2, MapPin, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 import type { DataEvents } from '@/features/events/types/eventsTypes';
 import { useEventsControllers } from '@/features/events/controllers/eventsControllers';
 import { EventsCard } from '@/features/events/components/EventsCard';
-import { EventsCreateForm, type EventsFormValues } from '@/features/events/components/EventsCreateForm';
+import { EventsCreateForm, getEventsGatheringError, type EventsFormValues } from '@/features/events/components/EventsCreateForm';
 import { PaymentCard } from '@/features/payments/components/PaymentCard';
 import { useFeeActive } from '@/features/payments/controllers/paymentsControllers';
 
@@ -36,6 +37,7 @@ const EMPTY_FORM: EventsFormValues = {
 export default function EventsList() {
   const { user, loading: authLoading } = useAuth();
   const { t } = useLang();
+  const router = useRouter();
   const { fetchEvents, fetchEventsRegions, fetchEventsSettings, storeEvents, storeEventsRsvp } = useEventsControllers();
   // With the event fee switched off, paid events RSVP as free ones.
   const { active: eventFeeActive } = useFeeActive('event');
@@ -70,11 +72,17 @@ export default function EventsList() {
         title: event.title,
         description: event.description,
         type: event.event_type,
+        isGathering: event.event_kind === 'gathering',
         regionName: event.regions?.name ?? null,
         location: event.location,
         schedule: new Date(event.event_date).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
         isPaid: event.is_paid && eventFeeActive,
-        priceLabel: event.is_paid && eventFeeActive && event.price ? `Rp ${(event.price / 1000).toFixed(0)}K` : null,
+        priceLabel:
+          event.event_kind === 'gathering' && event.price
+            ? `${t('from', 'mulai')} Rp ${(event.price / 1000).toFixed(0)}K`
+            : event.is_paid && eventFeeActive && event.price
+              ? `Rp ${(event.price / 1000).toFixed(0)}K`
+              : null,
         attending,
         capacity: event.max_capacity,
         spotsLeft: Math.max(event.max_capacity - attending, 0),
@@ -87,7 +95,9 @@ export default function EventsList() {
     const getMatchesFilters = (event: DataEvents) => {
       const query = filters.search.trim().toLowerCase();
       if (filters.filter.region !== 'all' && event.regions?.name !== filters.filter.region) return false;
-      if (filters.filter.type !== 'all' && event.event_type !== filters.filter.type) return false;
+      // "Gathering" is an event kind (migration 043), not an event_type.
+      if (filters.filter.type === 'gathering' && event.event_kind !== 'gathering') return false;
+      if (filters.filter.type !== 'all' && filters.filter.type !== 'gathering' && event.event_type !== filters.filter.type) return false;
       if (query && !event.title.toLowerCase().includes(query) && !event.description.toLowerCase().includes(query)) return false;
       return true;
     };
@@ -128,6 +138,7 @@ export default function EventsList() {
         value: filters.filter.type,
         options: [
           { value: 'all', label: t('All types', 'Semua tipe') },
+          { value: 'gathering', label: t('Gathering (paid)', 'Gathering (berbayar)') },
           { value: 'meetup', label: 'Meetup' },
           { value: 'workshop', label: 'Workshop' },
           { value: 'hackathon', label: 'Hackathon' },
@@ -184,19 +195,53 @@ export default function EventsList() {
   const submitEvents = async () => {
     if (!user) return;
 
+    const isGathering = form.event_kind === 'gathering';
+    const gatheringError = getEventsGatheringError(form);
+    if (gatheringError) {
+      toast.error(gatheringError);
+      return;
+    }
+    const packages = isGathering
+      ? (form.packages ?? []).map((p, i) => ({
+          name: p.name.trim(),
+          description: p.description.trim() || null,
+          price: Number.parseInt(p.price, 10) || 0,
+          quota: Number.parseInt(p.quota, 10) || 1,
+          sort_order: i,
+        }))
+      : [];
+    const cheapest = packages.length ? Math.min(...packages.map((p) => p.price)) : 0;
+
     try {
       await storeEvents.mutateAsync({
+        ...(isGathering
+          ? {
+              event_kind: 'gathering' as const,
+              partner_name: form.partner_name?.trim() || null,
+              partner_url: form.partner_url?.trim() || null,
+              packages,
+              // Capacity is the packages' quotas; is_paid / price feed the
+              // existing list badges ("from Rp …").
+              max_capacity: packages.reduce((sum, p) => sum + p.quota, 0),
+              is_paid: packages.some((p) => p.price > 0),
+              price: cheapest,
+            }
+          : {}),
         created_by: user.id,
         title: form.title,
         description: form.description,
         event_type: form.event_type,
         location: form.location,
         event_date: new Date(form.event_date).toISOString(),
-        max_capacity: Number.parseInt(form.max_capacity, 10) || 50,
-        is_paid: form.is_paid,
-        price: form.is_paid ? Number.parseInt(form.price, 10) || 0 : null,
+        ...(!isGathering
+          ? {
+              max_capacity: Number.parseInt(form.max_capacity, 10) || 50,
+              is_paid: form.is_paid,
+              price: form.is_paid ? Number.parseInt(form.price, 10) || 0 : null,
+            }
+          : {}),
         region_id: form.region_id,
-      });
+      } as Parameters<typeof storeEvents.mutateAsync>[0]);
     } catch {
       toast.error(t('Failed to create event', 'Gagal membuat event'));
       return;
@@ -211,6 +256,11 @@ export default function EventsList() {
   const submitEventsRsvp = async (eventId: string) => {
     if (!user) {
       toast.error(t('Please sign in to RSVP', 'Silakan masuk untuk RSVP'));
+      return;
+    }
+    // A gathering needs a ticket package, chosen on the event page.
+    if ((fetchEvents.data ?? []).find((item) => item.id === eventId)?.event_kind === 'gathering') {
+      router.push(`/app/events/${eventId}`);
       return;
     }
 

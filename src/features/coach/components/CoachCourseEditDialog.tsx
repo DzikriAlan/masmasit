@@ -12,12 +12,16 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 
+import type { CoachCourseStatus } from '@/features/coach/types/coachTypes';
+import { CoachCourseStatusSelect, useCoachCourseStatusHint } from '@/features/coach/components/CoachCourseStatus';
+
 export interface CoachCourseFormValues {
   title: string;
   description: string;
   level: string;
   category: string;
   price: string;
+  status: CoachCourseStatus;
 }
 
 /** Edits a course's own fields; modules, materials and quizzes stay on the page. */
@@ -37,14 +41,20 @@ export function CoachCourseEditDialog({
   onClearCourse: () => void;
 }>) {
   const { t } = useLang();
+  const statusHint = useCoachCourseStatusHint();
   const isIncomplete = !values.title.trim() || !values.description.trim();
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClearCourse()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('Edit Course', 'Ubah Kursus')}</DialogTitle>
-          <DialogDescription>{t('Changes are visible to students right away.', 'Perubahan langsung terlihat oleh siswa.')}</DialogDescription>
+          <DialogDescription>
+            {t(
+              'Changes are visible to students right away. A new price only applies to new enrollments.',
+              'Perubahan langsung terlihat oleh siswa. Harga baru hanya berlaku untuk pendaftar baru.'
+            )}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -76,8 +86,17 @@ export function CoachCourseEditDialog({
               <Input id="edit-cprice" type="number" min="0" value={values.price} onChange={(e) => onEditCourseForm({ price: e.target.value })} />
             </div>
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-cstatus">{t('Status', 'Status')}</Label>
+            <CoachCourseStatusSelect
+              id="edit-cstatus"
+              value={values.status}
+              onEditStatus={(status) => onEditCourseForm({ status })}
+            />
+            <p className="text-xs text-muted-foreground">{statusHint(values.status)}</p>
+          </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClearCourse}>{t('Cancel', 'Batal')}</Button>
           <Button onClick={onSubmitCourse} disabled={saving || isIncomplete} className="gap-2">
             {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t('Save changes', 'Simpan perubahan')}

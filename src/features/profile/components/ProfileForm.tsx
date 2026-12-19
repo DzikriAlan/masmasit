@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
@@ -42,6 +43,7 @@ export default function ProfileForm() {
     linkedin_url: '', whatsapp: '', calendly_url: '',
   });
   const [hourlyRate, setHourlyRate] = useState('');
+  const [mentoring, setMentoring] = useState({ active: false, price: '', duration: '60', topics: '' });
   const [fields, setFields] = useState<string[]>([]);
   const [level, setLevel] = useState('');
   const [goals, setGoals] = useState<string[]>([]);
@@ -59,6 +61,12 @@ export default function ProfileForm() {
       });
       setAvatarUrl(profile.avatar_url ?? null);
       setHourlyRate(profile.hourly_rate != null ? String(profile.hourly_rate) : '');
+      setMentoring({
+        active: Boolean(profile.mentoring_active),
+        price: profile.mentoring_price != null ? String(profile.mentoring_price) : '',
+        duration: String(profile.mentoring_duration_minutes ?? 60),
+        topics: profile.mentoring_topics ?? '',
+      });
       setFields(profile.fields ?? []);
       setLevel(profile.experience_level ?? '');
       setGoals(profile.join_goals ?? []);
@@ -141,6 +149,11 @@ export default function ProfileForm() {
       toast.error(t('End date cannot be before the start date', 'Tanggal selesai tidak boleh sebelum tanggal mulai'));
       return;
     }
+    const mentoringPrice = mentoring.price ? parseInt(mentoring.price, 10) : null;
+    if (mentoring.active && (!mentoringPrice || mentoringPrice < 1000)) {
+      toast.error(t('Set a mentoring price of at least Rp 1,000', 'Isi harga mentoring minimal Rp 1.000'));
+      return;
+    }
     try {
       // Answering everything here counts as onboarding, so the popup stops.
       const onboarded =
@@ -151,6 +164,14 @@ export default function ProfileForm() {
         whatsapp: normalizePhone(form.whatsapp) ?? '',
         avatar_url: avatarUrl,
         hourly_rate: hourlyRate ? parseInt(hourlyRate) : null,
+        ...(profile?.is_talent
+          ? {
+              mentoring_active: mentoring.active,
+              mentoring_price: mentoringPrice,
+              mentoring_duration_minutes: Number(mentoring.duration),
+              mentoring_topics: mentoring.topics.trim() || null,
+            }
+          : {}),
         ...(hasBackground ? { fields, experience_level: level || null, join_goals: goals } : {}),
         ...(hasBackground && onboarded ? { onboarding_completed_at: new Date().toISOString() } : {}),
       });
@@ -381,6 +402,48 @@ export default function ProfileForm() {
                     'Dipakai sebagai nominal awal saat klien memesan Anda. Simpan profil untuk menerapkan.'
                   )}
                 </p>
+              </div>
+            )}
+
+            {profile?.is_talent && profile.talent_approved === 'approved' && (
+              <div className="space-y-3 rounded-lg border border-border/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold">{t('Paid 1on1 mentoring', 'Mentoring 1on1 berbayar')}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        'Members book and pay a fixed price by QRIS. MasmasIT deducts the admin fee and transfers the rest to you.',
+                        'Member memesan dan membayar harga tetap lewat QRIS. MasmasIT memotong admin fee lalu mentransfer sisanya ke kamu.'
+                      )}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={mentoring.active}
+                    onCheckedChange={(active) => setMentoring({ ...mentoring, active })}
+                    aria-label={t('Offer paid mentoring', 'Buka mentoring berbayar')}
+                  />
+                </div>
+                {mentoring.active && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mprice">{t('Price per session (Rp)', 'Harga per sesi (Rp)')}</Label>
+                      <Input id="mprice" type="number" min="1000" value={mentoring.price} onChange={(e) => setMentoring({ ...mentoring, price: e.target.value })} placeholder="200000" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mduration">{t('Duration', 'Durasi')}</Label>
+                      <Select value={mentoring.duration} onValueChange={(duration) => setMentoring({ ...mentoring, duration })}>
+                        <SelectTrigger id="mduration"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {['30', '60', '90'].map((m) => <SelectItem key={m} value={m}>{m} {t('minutes', 'menit')}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="mtopics">{t('Topics', 'Topik')}</Label>
+                      <Textarea id="mtopics" maxLength={500} value={mentoring.topics} onChange={(e) => setMentoring({ ...mentoring, topics: e.target.value })} placeholder={t('e.g. career switch to backend, system design interview', 'mis. pindah karier ke backend, interview system design')} className="min-h-[60px]" />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>

@@ -22,6 +22,8 @@ import type {
   DataAdminPlatformUsage,
   DataAdminModeration,
   DataAdminPayments,
+  DataAdminPayouts,
+  DataAdminFeeSummary,
   DataAdminSettings,
   DataAdminStats,
   DataAdminTeamCollabs,
@@ -170,6 +172,19 @@ export const patchAdminPayment = async (
 ) => {
   return apiPatch<null>(`/admin/payments/${table}/${id}`, { action, subField });
 };
+
+/** Paid QRIS checkouts and what is owed to each talent / coach / host. */
+export const getAdminPayouts = async () => apiGet<DataAdminPayouts[]>('/admin/payouts');
+
+/** Admin fee earned per module per month, last 12 months. */
+export const getAdminFeeSummary = async () => apiGet<DataAdminFeeSummary[]>('/admin/payouts/fees');
+
+export const patchAdminPayout = async (id: string, payoutStatus: 'unpaid' | 'paid_out') =>
+  apiPatch<null>(`/admin/payouts/${id}`, { payoutStatus });
+
+/** Re-sends the ACC / Tolak Telegram message for a reported QRIS payment. */
+export const postAdminPaymentTelegram = async (checkoutId: string) =>
+  apiPost<null>(`/admin/payments/checkout/${checkoutId}/telegram`);
 
 export const getAdminModeration = async (payload: PayloadGetAdminModeration) => {
   return apiGet<DataAdminModeration[]>('/admin/moderation', {

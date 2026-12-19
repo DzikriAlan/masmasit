@@ -42,10 +42,12 @@ export default function EventsDetail({ eventId }: Props) {
     fetchEventsRegions,
     fetchEventsSettings,
     storeEventsRsvp,
+    fetchEventsPackages,
     modifyEvents,
     modifyEventsStatus,
     isOrganiser,
   } = useEventsDetailControllers(eventId, user?.id);
+  const [packageId, setPackageId] = useState<string | null>(null);
   // With the event fee switched off, a paid event is a free RSVP.
   const { active: eventFeeActive } = useFeeActive('event');
 
@@ -96,6 +98,12 @@ export default function EventsDetail({ eventId }: Props) {
     }));
 
     const myRsvp = fetchEventsMyRsvp.data ?? null;
+    // Gathering (migration 043): price comes from the chosen ticket package and
+    // is charged regardless of the event fee switch.
+    const isGathering = event?.event_kind === 'gathering';
+    const packages = fetchEventsPackages.data ?? [];
+    const myPackage = packages.find((p) => p.id === myRsvp?.package_id) ?? null;
+    const gatheringNeedsPayment = Boolean(isGathering && myPackage && myPackage.price > 0 && myRsvp && myRsvp.payment_status !== 'paid');
     const attending = event?.event_rsvps?.length ?? 0;
     const isCancelled = event?.status === 'cancelled';
     const isPast = event ? new Date(event.event_date).getTime() <= Date.now() : false;
@@ -103,6 +111,10 @@ export default function EventsDetail({ eventId }: Props) {
 
     return {
       event,
+      isGathering,
+      packages,
+      myPackage,
+      gatheringNeedsPayment,
       formValues: event ? getFormValues(event) : null,
       attendees,
       myRsvp,
@@ -113,9 +125,15 @@ export default function EventsDetail({ eventId }: Props) {
       isRegistered: Boolean(myRsvp),
       canRsvp: Boolean(event) && !isCancelled && !isPast && event?.approval_status === 'approved' && spotsLeft > 0,
       isPaidEvent: Boolean(event?.is_paid && eventFeeActive),
-      needsPayment: Boolean(eventFeeActive && event?.is_paid && event.price && myRsvp && myRsvp.payment_status !== 'paid'),
+      needsPayment: !isGathering && Boolean(eventFeeActive && event?.is_paid && event.price && myRsvp && myRsvp.payment_status !== 'paid'),
       schedule: event ? getDateTime(event.event_date) : '',
-      priceLabel: eventFeeActive && event?.is_paid && event.price ? `Rp ${(event.price / 1000).toFixed(0)}K` : null,
+      priceLabel: isGathering
+        ? packages.length
+          ? `${t('from', 'mulai')} Rp ${Math.min(...packages.map((p) => p.price)).toLocaleString('id-ID')}`
+          : null
+        : eventFeeActive && event?.is_paid && event.price
+          ? `Rp ${(event.price / 1000).toFixed(0)}K`
+          : null,
       isLoading: fetchEventsDetail.isPending,
       isError: fetchEventsDetail.isError,
       isEmpty: !fetchEventsDetail.isPending && !fetchEventsDetail.isError && !event,
@@ -123,19 +141,24 @@ export default function EventsDetail({ eventId }: Props) {
       emptySubtitle: t('It may have been removed or is still awaiting review.', 'Mungkin sudah dihapus atau masih menunggu peninjauan.'),
       errorTitle: t('Could not load this event.', 'Gagal memuat event ini.'),
     };
-  }, [fetchEventsDetail.data, fetchEventsDetail.isPending, fetchEventsDetail.isError, fetchEventsAttendees.data, fetchEventsMyRsvp.data, eventFeeActive, t]);
+  }, [fetchEventsDetail.data, fetchEventsDetail.isPending, fetchEventsDetail.isError, fetchEventsAttendees.data, fetchEventsMyRsvp.data, fetchEventsPackages.data, eventFeeActive, t]);
 
   const submitEventsRsvp = async () => {
     if (!user) {
       router.push(loginHref());
       return;
     }
+    if (data.isGathering && !packageId) {
+      toast.error(t('Choose a ticket package first', 'Pilih paket tiket dulu'));
+      return;
+    }
     try {
-      await storeEventsRsvp.mutateAsync({ event_id: eventId });
+      await storeEventsRsvp.mutateAsync({ event_id: eventId, package_id: data.isGathering ? packageId : null });
     } catch (error) {
       const code = error instanceof Error ? error.name : '';
       const message = error instanceof Error ? error.message : '';
       if (code === API_ERROR_CODE.CONFLICT) toast.error(t('Already registered', 'Sudah terdaftar'));
+      else if (message.includes('sold out')) toast.error(t('This package is sold out', 'Paket ini sudah habis'));
       else if (message.includes('cancelled')) toast.error(t('This event has been cancelled', 'Event ini dibatalkan'));
       else if (message.includes('full')) toast.error(t('This event is full', 'Event ini sudah penuh'));
       else toast.error(t('Failed to RSVP', 'Gagal RSVP'));
@@ -234,7 +257,14 @@ export default function EventsDetail({ eventId }: Props) {
                       {event.approval_status === 'pending' ? t('Awaiting review', 'Menunggu peninjauan') : event.approval_status}
                     </Badge>
                   )}
-                  <Badge variant="outline" className={cn('text-[11px] capitalize', TONE_CHIP[toneOf('events')])}>{event.event_type}</Badge>
+                  {data.isGathering ? (
+                    <Badge className="text-[11px]">{t('MasmasIT Gathering', 'Gathering MasmasIT')}</Badge>
+                  ) : (
+                    <Badge variant="outline" className={cn('text-[11px] capitalize', TONE_CHIP[toneOf('events')])}>{event.event_type}</Badge>
+                  )}
+                  {event.partner_name && (
+                    <Badge variant="outline" className="text-[11px]">{t('with', 'bersama')} {event.partner_name}</Badge>
+                  )}
                   {event.regions?.name && <Badge variant="outline" className="text-[11px]">{event.regions.name}</Badge>}
                   {data.priceLabel && <Badge variant="secondary" className="text-[11px]">{data.priceLabel}</Badge>}
                   {data.isPast && !data.isCancelled && <Badge variant="outline" className="text-[11px]">{t('Ended', 'Selesai')}</Badge>}
@@ -252,6 +282,51 @@ export default function EventsDetail({ eventId }: Props) {
 
                 <p className="mt-5 whitespace-pre-wrap leading-relaxed text-pretty">{event.description}</p>
 
+                {event.partner_name && event.partner_url && /^https:\/\//.test(event.partner_url) && (
+                  <a href={event.partner_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm text-primary underline-offset-4 hover:underline">
+                    {t(`More about ${event.partner_name}`, `Selengkapnya tentang ${event.partner_name}`)} ↗
+                  </a>
+                )}
+
+                {data.isGathering && data.packages.length > 0 && (
+                  <fieldset className="mt-6 space-y-2" disabled={data.isRegistered || data.isCancelled || data.isPast}>
+                    <legend className="mb-2 text-sm font-semibold">{t('Ticket packages', 'Paket tiket')}</legend>
+                    {data.packages.map((pkg) => {
+                      const left = Math.max(pkg.quota - pkg.taken, 0);
+                      const chosen = data.myPackage?.id === pkg.id || packageId === pkg.id;
+                      return (
+                        <label
+                          key={pkg.id}
+                          className={cn(
+                            'flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-3 transition-colors',
+                            chosen ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40',
+                            left === 0 && !chosen && 'cursor-not-allowed opacity-60'
+                          )}
+                        >
+                          <span className="flex items-start gap-3">
+                            <input
+                              type="radio"
+                              name="ticket-package"
+                              className="mt-1 accent-[hsl(var(--primary))]"
+                              checked={chosen}
+                              disabled={left === 0 && !chosen}
+                              onChange={() => setPackageId(pkg.id)}
+                            />
+                            <span>
+                              <span className="block text-sm font-medium">{pkg.name}</span>
+                              {pkg.description && <span className="block text-xs text-muted-foreground">{pkg.description}</span>}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="block text-sm font-semibold tabular-nums">{pkg.price > 0 ? `Rp ${pkg.price.toLocaleString('id-ID')}` : t('Free', 'Gratis')}</span>
+                            <span className="block text-xs text-muted-foreground">{left > 0 ? t(`${left} left`, `sisa ${left}`) : t('Sold out', 'Habis')}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                )}
+
                 <div className="mt-6 border-t border-border pt-5">
                   {data.isCancelled ? (
                     <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
@@ -267,6 +342,23 @@ export default function EventsDetail({ eventId }: Props) {
                       {storeEventsRsvp.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                       {data.spotsLeft > 0 || !user ? t('RSVP now', 'RSVP sekarang') : t('Sold out', 'Penuh')}
                     </Button>
+                  )}
+
+                  {!data.isCancelled && data.gatheringNeedsPayment && data.myRsvp && data.myPackage && (
+                    <div className="mt-4 max-w-md">
+                      <PaymentCard
+                        table="event_rsvps"
+                        recordId={data.myRsvp.id}
+                        itemName={`${event.title} · ${data.myPackage.name}`}
+                        amount={data.myPackage.price}
+                        paymentStatus={data.myRsvp.payment_status}
+                        paymentLinkUrl={null}
+                        paymentNote={data.myRsvp.payment_note}
+                        fallbackUrl={fetchEventsSettings.data ?? null}
+                        onStatusChange={() => fetchEventsMyRsvp.refetch()}
+                        ignoreFeeSwitch
+                      />
+                    </div>
                   )}
 
                   {!data.isCancelled && data.needsPayment && data.myRsvp && event.price && (

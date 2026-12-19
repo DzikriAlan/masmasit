@@ -441,6 +441,28 @@ export const getAdminPayments = async (ctx: AuthContext) => {
     }
   });
 
+  // QRIS checkouts still open for these rows: the admin matches the exact
+  // amount (price + unique code) against the GoBiz mutation list.
+  const ids = Array.from(new Set(rows.map((r) => String(r.id))));
+  if (ids.length) {
+    const { data: open } = await getServiceSupabase()
+      .from('payment_checkouts')
+      .select('id, source_table, source_id, sub_field, amount, unique_code, status, reported_at')
+      .in('source_id', ids)
+      .in('status', ['pending', 'reported']);
+    for (const row of rows) {
+      const match = (open ?? []).find(
+        (c) => c.source_table === row.table && c.source_id === row.id && (c.sub_field ?? null) === ((row.subField as string | undefined) ?? null)
+      );
+      if (match) {
+        row.checkoutId = match.id;
+        row.checkoutAmount = match.amount;
+        row.checkoutStatus = match.status;
+        row.reportedAt = match.reported_at;
+      }
+    }
+  }
+
   rows.sort((a, b) => new Date(String(b.created_at)).getTime() - new Date(String(a.created_at)).getTime());
   return { data: rows, error: null };
 };

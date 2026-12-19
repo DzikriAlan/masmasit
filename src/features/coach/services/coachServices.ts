@@ -7,6 +7,7 @@ import type {
   DataCoachCoursesParticipant,
   PayloadPostCoachCourses,
   PayloadUpdateCoachCourses,
+  PayloadUpdateCoachCoursesStatus,
   PayloadPostCoachMaterials,
   PayloadPostCoachModules,
   PayloadPostCoachQuizQuestions,
@@ -44,6 +45,14 @@ export const updateCoachCourses = async (courseId: string, payload: PayloadUpdat
   return toApiResponse<{ id: string }>(
     supabase.from('courses').update(payload).eq('id', courseId).select('id').single(),
     'Course updated successfully'
+  );
+};
+
+/** Draft / active / inactive only; the rest of the course is left as is. */
+export const updateCoachCoursesStatus = async (courseId: string, payload: PayloadUpdateCoachCoursesStatus) => {
+  return toApiResponse<{ id: string }>(
+    supabase.from('courses').update(payload).eq('id', courseId).select('id').single(),
+    'Course status updated successfully'
   );
 };
 

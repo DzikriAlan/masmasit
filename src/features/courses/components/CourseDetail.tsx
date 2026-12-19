@@ -30,6 +30,8 @@ import { toast } from 'sonner';
 import { PaymentCard } from '@/features/payments/components/PaymentCard';
 import { useFeeActive } from '@/features/payments/controllers/paymentsControllers';
 import { loginHref } from '@/shared/lib/utils';
+import { CoachCourseEditButton } from '@/features/coach/components/CoachCourseEditButton';
+import { CoachCourseStatusBadge } from '@/features/coach/components/CoachCourseStatus';
 
 const courseCoverImages: Record<string, string> = {
   'Software Engineering': 'https://images.pexels.com/photos/270404/pexels-photo-270404.jpeg?auto=compress&cs=tinysrgb&h=300&w=800',
@@ -262,7 +264,10 @@ export default function CourseDetail() {
   }
 
   const isCoach = user?.id === course.coach_id;
-  const isFreeCourse = course.price === 0 || !lmsFeeActive;
+  // A member pays the price they enrolled at; a later price change only affects new enrollments.
+  const enrolledPrice = enrollment?.amount ?? course.price;
+  const isOpenForEnrollment = (course.status ?? 'active') === 'active';
+  const isFreeCourse = enrolledPrice === 0 || !lmsFeeActive;
   const needsPayment = !isFreeCourse && paymentStatus !== 'paid';
   const canAccess = (enrolled && !needsPayment) || isCoach;
 
@@ -279,14 +284,22 @@ export default function CourseDetail() {
             </div>
           )}
           <CardContent className="p-6 sm:p-8">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {isCoach && <CoachCourseStatusBadge status={course.status} />}
               <Badge variant="secondary" className="capitalize">{course.level}</Badge>
               {course.category && <Badge variant="outline">{course.category}</Badge>}
-              {isFreeCourse ? <Badge variant="default" className="gap-1"><GraduationCap className="h-3 w-3" /> {t('Free', 'Gratis')}</Badge> : <Badge variant="outline">Rp {(course.price / 1000).toFixed(0)}K</Badge>}
+              {isFreeCourse ? <Badge variant="default" className="gap-1"><GraduationCap className="h-3 w-3" /> {t('Free', 'Gratis')}</Badge> : <Badge variant="outline">Rp {(enrolledPrice / 1000).toFixed(0)}K</Badge>}
             </div>
             <h1 className="mt-3 font-display text-2xl font-semibold">{course.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{t('by', 'oleh')} {course.profiles?.full_name ?? t('Coach', 'Pelatih')}</p>
             <p className="mt-4 text-sm leading-relaxed">{course.description}</p>
+
+            <CoachCourseEditButton course={course} className="mt-4 gap-2" />
+            {!isCoach && !isOpenForEnrollment && (
+              <p className="mt-4 text-xs text-muted-foreground">
+                {t('This course is no longer open for new enrollments.', 'Kursus ini sudah tidak menerima peserta baru.')}
+              </p>
+            )}
 
             {enrolled && (
               <div className="mt-4">
@@ -306,7 +319,7 @@ export default function CourseDetail() {
                       table="enrollments"
                       recordId={enrollmentId!}
                       itemName={t('Course Enrollment', 'Pendaftaran Kursus')}
-                      amount={course.price}
+                      amount={enrolledPrice}
                       paymentStatus={paymentStatus}
                       paymentLinkUrl={null}
                       paymentNote={null}
@@ -319,7 +332,7 @@ export default function CourseDetail() {
                     <CheckCircle2 className="h-5 w-5" /><span className="font-medium">{t('Enrolled', 'Terdaftar')}</span>
                   </div>
                 )
-              ) : (
+              ) : isOpenForEnrollment && (
                 <Button onClick={saveEnrollment} disabled={enrolling} className="mt-4 gap-2">
                   {enrolling && <Loader2 className="h-4 w-4 animate-spin" />}
                   {isFreeCourse ? t('Enroll for Free', 'Daftar Gratis') : `${t('Enroll', 'Daftar')} — Rp ${(course.price / 1000).toFixed(0)}K`}

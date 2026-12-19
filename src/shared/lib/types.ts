@@ -39,6 +39,11 @@ export interface UserProfile {
   talent_approved: ApprovalStatus;
   /** Default session amount a talent charges, in rupiah. */
   hourly_rate: number | null;
+  /** Paid 1on1 mentoring offer (migration 042). */
+  mentoring_active?: boolean;
+  mentoring_price?: number | null;
+  mentoring_duration_minutes?: number;
+  mentoring_topics?: string | null;
   /** Onboarding popup answers (migration 025). */
   fields: string[];
   experience_level: string | null;

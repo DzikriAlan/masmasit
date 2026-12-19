@@ -42,6 +42,11 @@ export interface DataAdminSettings {
   goakal_agency_url: string | null;
   goakal_courses_url: string | null;
   goakal_events_url: string | null;
+  qris_payload: string | null;
+  qris_merchant_name: string | null;
+  course_admin_fee_percentage: string;
+  event_admin_fee_percentage: string;
+  gathering_admin_fee_percentage: string;
 }
 
 export type AdminModerationType =
@@ -137,6 +142,37 @@ export interface DataAdminPayments {
   note: string | null;
   user: string;
   created_at: string;
+  /** Open QRIS checkout for this row: the exact amount (price + unique code) to find in GoBiz. */
+  checkoutId?: string;
+  checkoutAmount?: number;
+  checkoutStatus?: 'pending' | 'reported';
+  reportedAt?: string | null;
+}
+
+export interface DataAdminPayouts {
+  id: string;
+  module: string;
+  item_name: string;
+  amount: number;
+  base_amount: number;
+  admin_fee_percentage: number;
+  admin_fee_amount: number;
+  net_amount: number;
+  payout_status: 'unpaid' | 'paid_out';
+  payout_at: string | null;
+  decided_at: string | null;
+  beneficiary_id: string;
+  beneficiary: { id: string; full_name: string | null; email: string | null } | null;
+}
+
+/** Admin fee per module per month (Jakarta time), from paid QRIS checkouts. */
+export interface DataAdminFeeSummary {
+  /** YYYY-MM */
+  month: string;
+  module: 'booking' | 'course' | 'event' | 'gathering' | 'agency';
+  fee: number;
+  gross: number;
+  count: number;
 }
 
 /** Mirrors the optional-field shape AnalyticsCharts consumes. */
@@ -167,6 +203,11 @@ export interface PayloadPatchAdminSettings {
   goakal_agency_url: string | null;
   goakal_courses_url: string | null;
   goakal_events_url: string | null;
+  qris_payload: string | null;
+  qris_merchant_name: string | null;
+  course_admin_fee_percentage: number;
+  event_admin_fee_percentage: number;
+  gathering_admin_fee_percentage: number;
 }
 
 export interface Admin {

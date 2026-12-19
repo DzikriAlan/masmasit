@@ -6,7 +6,8 @@ export type ActivityTab =
   | 'events'
   | 'teams'
   | 'requests'
-  | 'jobs';
+  | 'jobs'
+  | 'earnings';
 
 export const ACTIVITY_TABS: ActivityTab[] = [
   'applications',
@@ -17,12 +18,15 @@ export const ACTIVITY_TABS: ActivityTab[] = [
   'teams',
   'requests',
   'jobs',
+  'earnings',
 ];
 
 export interface DataActivityCourse {
   id: string;
   progress: number;
   payment_status: string;
+  /** Course price when the member enrolled (migration 040); null on old rows. */
+  amount: number | null;
   courses: { id: string; title: string; price: number } | null;
   /** issued_at of the certificate for this course, null when none yet. */
   certificateIssuedAt: string | null;

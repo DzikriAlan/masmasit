@@ -20,6 +20,11 @@ export interface TalentProfile {
   whatsapp?: string | null;
   calendly_url: string | null;
   hourly_rate: number | null;
+  /** Paid 1on1 mentoring offer (migration 042). */
+  mentoring_active?: boolean;
+  mentoring_price?: number | null;
+  mentoring_duration_minutes?: number;
+  mentoring_topics?: string | null;
 }
 
 export interface BookingSettings {
@@ -47,6 +52,8 @@ export interface DataTalentsBooking {
   notes: string | null;
   status: string;
   amount: number;
+  /** Fee snapshot taken when the booking was created (mentoring: set by the database). */
+  admin_fee_percentage?: number | null;
   payment_status: string;
   created_at: string;
   client_id: string | null;

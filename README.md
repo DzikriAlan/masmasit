@@ -84,6 +84,23 @@ SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
 
 # Optional: base URL for API calls (defaults to same-origin /api/v1)
 NEXT_PUBLIC_API_BASE_URL=""
+
+# QRIS payments verified through Telegram (server only). Without them the
+# QRIS checkout still works, but admins get no Telegram message and confirm
+# from Admin → Payments instead.
+TELEGRAM_BOT_TOKEN=""          # from @BotFather
+TELEGRAM_ADMIN_CHAT_ID=""      # group the payment messages go to
+TELEGRAM_ADMIN_IDS=""          # Telegram user ids allowed to ACC, comma separated; optional ":<masmasit user uuid>" each
+TELEGRAM_WEBHOOK_SECRET=""     # random string, also given to setWebhook as secret_token
+```
+
+The merchant QRIS itself is not an env var: an admin pastes the static QRIS text in Admin → Fee Management. Point the bot's webhook at the app once per environment:
+
+```bash
+curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+  -d url="https://<your-domain>/api/v1/payments/telegram" \
+  -d secret_token="$TELEGRAM_WEBHOOK_SECRET" \
+  -d allowed_updates='["callback_query"]'
 ```
 
 ### 4. Setup Database

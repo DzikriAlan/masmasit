@@ -5,6 +5,8 @@ export interface DataCourses {
   level: string;
   category: string | null;
   price: number;
+  /** 'draft' | 'active' | 'inactive' (migration 040). */
+  status: string;
   created_at: string;
   coach_id: string;
   profiles: { full_name: string | null } | null;
@@ -53,6 +55,8 @@ export interface DataCoursesDetail {
   level: string;
   category: string | null;
   price: number;
+  /** 'draft' | 'active' | 'inactive' (migration 040). */
+  status: string;
   coach_id: string;
   profiles: { full_name: string | null } | null;
 }
@@ -61,6 +65,8 @@ export interface DataCoursesEnrollment {
   id: string;
   progress: number;
   payment_status: string;
+  /** Course price when the member enrolled (migration 040); null on old rows. */
+  amount: number | null;
 }
 
 export interface PayloadPostCoursesEnrollment {

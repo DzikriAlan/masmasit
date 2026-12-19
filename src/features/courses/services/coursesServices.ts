@@ -15,11 +15,13 @@ import type {
   PayloadPostCoursesQuizSubmission,
 } from '../types/coursesTypes';
 
+/** Catalogue: active courses only. RLS also lets owners and enrolled members read drafts / inactive ones. */
 export const getCourses = async () => {
   return toApiResponse<DataCourses[]>(
     supabase
       .from('courses')
       .select('*, profiles(full_name), enrollments(id)')
+      .eq('status', 'active')
       .order('created_at', { ascending: false }),
     'Courses retrieved successfully'
   );
@@ -47,7 +49,7 @@ export const getCoursesEnrollment = async (courseId: string, userId: string) => 
   return toApiResponse<DataCoursesEnrollment>(
     supabase
       .from('enrollments')
-      .select('id, progress, payment_status')
+      .select('id, progress, payment_status, amount')
       .eq('course_id', courseId)
       .eq('user_id', userId)
       .maybeSingle(),

@@ -12,6 +12,14 @@ import { ActivityPanel } from '@/features/activity/components/ActivityPanel';
 
 type BookingWithTalent = DataTalentsBooking & { talent_id?: string };
 
+const rupiah = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
+
+const PAYMENT_VARIANT: Record<string, 'default' | 'secondary' | 'outline' | 'destructive'> = {
+  paid: 'default',
+  awaiting_confirmation: 'secondary',
+  unpaid: 'outline',
+};
+
 interface Props {
   incomingBookings: DataTalentsBooking[];
   myBookings: BookingWithTalent[];
@@ -35,6 +43,16 @@ export function ActivityBookings({
 }: Props) {
   const { t } = useLang();
   const pagedMine = usePagination(myBookings);
+
+  const paymentLabel: Record<string, string> = {
+    paid: t('Paid', 'Lunas'),
+    awaiting_confirmation: t('Awaiting verification', 'Menunggu verifikasi'),
+    unpaid: t('Unpaid', 'Belum bayar'),
+  };
+  const paymentBadge = (b: DataTalentsBooking) =>
+    b.amount > 0 && b.payment_status ? (
+      <Badge variant={PAYMENT_VARIANT[b.payment_status] ?? 'outline'}>{paymentLabel[b.payment_status] ?? b.payment_status}</Badge>
+    ) : null;
   const pagedIncoming = usePagination(incomingBookings);
 
   return (
@@ -56,8 +74,25 @@ export function ActivityBookings({
                   {new Date(b.scheduled_at).toLocaleString('id-ID')}
                 </p>
               </div>
-              <Badge variant={ACTIVITY_STATUS_VARIANT[b.status] ?? 'outline'} className="capitalize">{b.status}</Badge>
+              <div className="flex items-center gap-2">
+                {paymentBadge(b)}
+                <Badge variant={ACTIVITY_STATUS_VARIANT[b.status] ?? 'outline'} className="capitalize">{b.status}</Badge>
+              </div>
             </div>
+            {b.amount > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                {rupiah(b.amount)}
+                {b.admin_fee_percentage != null && (
+                  <>
+                    {' '}− {t('admin fee', 'admin fee')} {b.admin_fee_percentage}% ={' '}
+                    <span className="font-medium text-foreground">
+                      {rupiah(b.amount - Math.round((b.amount * b.admin_fee_percentage) / 100))}
+                    </span>{' '}
+                    {t('for you', 'untuk Anda')}
+                  </>
+                )}
+              </p>
+            )}
             {b.notes && <p className="mt-2 rounded-md bg-muted/40 p-3 text-sm">{b.notes}</p>}
             {b.status === 'pending' && (
               <div className="mt-3 flex gap-2">
@@ -91,10 +126,12 @@ export function ActivityBookings({
                   <p className="font-medium">{b.profiles?.full_name ?? t('Talent', 'Talent')}</p>
                   <p className="text-xs text-muted-foreground">
                     <span className="capitalize">{b.booking_type}</span> · {new Date(b.scheduled_at).toLocaleString('id-ID')}
+                    {b.amount > 0 && <> · <span className="tabular-nums">{rupiah(b.amount)}</span></>}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   {givenRating > 0 && <StarRating value={givenRating} size="sm" />}
+                  {paymentBadge(b)}
                   <Badge variant={ACTIVITY_STATUS_VARIANT[b.status] ?? 'outline'} className="capitalize">{b.status}</Badge>
                 </div>
               </div>

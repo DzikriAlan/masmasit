@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { unwrapApiResponse } from '@/shared/lib/apiResponse';
+import { postPaymentsOrderNotify } from '@/features/payments/services/paymentsServices';
 
 import {
   getBookingSettings,
@@ -49,7 +50,8 @@ export const useTalentsBookingControllers = (talentId: string, isSignedIn = fals
   const storeTalentsBooking = useMutation({
     mutationFn: async (payload: PayloadPostTalentsBooking) =>
       unwrapApiResponse(await postTalentsBooking(payload)),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data?.id) postPaymentsOrderNotify({ table: 'bookings', id: data.id });
       queryClient.invalidateQueries({ queryKey: ['talents'] });
       queryClient.invalidateQueries({ queryKey: ['talentsBookedSlots', talentId] });
     },

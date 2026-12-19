@@ -16,6 +16,7 @@ export const useCoachStates = create<CoachStore>((set) => ({
     level: 'beginner',
     category: null,
     price: 0,
+    status: 'active',
   },
 
   coach: {

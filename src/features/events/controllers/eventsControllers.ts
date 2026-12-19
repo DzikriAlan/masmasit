@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { unwrapApiResponse } from '@/shared/lib/apiResponse';
+import { postPaymentsOrderNotify } from '@/features/payments/services/paymentsServices';
 
 import {
   getEvents,
@@ -13,8 +14,10 @@ import {
   getEventsSettings,
   postEvents,
   postEventsRsvp,
+  postEventsPackages,
+  getEventsPackages,
 } from '../services/eventsServices';
-import type { PayloadPostEvents, PayloadPostEventsRsvp, PayloadUpdateEvents } from '../types/eventsTypes';
+import type { PayloadPostEvents, PayloadPostEventsPackages, PayloadPostEventsRsvp, PayloadUpdateEvents } from '../types/eventsTypes';
 
 export const useEventsControllers = () => {
   const queryClient = useQueryClient();
@@ -34,8 +37,15 @@ export const useEventsControllers = () => {
     queryFn: async () => unwrapApiResponse(await getEventsSettings())?.goakal_events_url ?? null,
   });
 
+  // A gathering is the event row plus its ticket packages (migration 043).
   const storeEvents = useMutation({
-    mutationFn: async (payload: PayloadPostEvents) => unwrapApiResponse(await postEvents(payload)),
+    mutationFn: async ({ packages, ...payload }: PayloadPostEvents & { packages?: Omit<PayloadPostEventsPackages, 'event_id'>[] }) => {
+      const created = unwrapApiResponse(await postEvents(payload));
+      if (packages?.length && created?.id) {
+        unwrapApiResponse(await postEventsPackages(packages.map((p) => ({ ...p, event_id: created.id }))));
+      }
+      return created;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
     },
@@ -44,7 +54,8 @@ export const useEventsControllers = () => {
   const storeEventsRsvp = useMutation({
     mutationFn: async (payload: PayloadPostEventsRsvp) =>
       unwrapApiResponse(await postEventsRsvp(payload)),
-    onSuccess: () => {
+    onSuccess: (rsvpId) => {
+      if (rsvpId) postPaymentsOrderNotify({ table: 'event_rsvps', id: rsvpId });
       queryClient.invalidateQueries({ queryKey: ['events'] });
     },
   });
@@ -99,7 +110,14 @@ export const useEventsDetailControllers = (eventId: string, userId: string | und
     onSuccess: () => {
       invalidateEventsDetail();
       queryClient.invalidateQueries({ queryKey: ['eventsMyRsvp', eventId] });
+      queryClient.invalidateQueries({ queryKey: ['eventsPackages', eventId] });
     },
+  });
+
+  const fetchEventsPackages = useQuery({
+    queryKey: ['eventsPackages', eventId],
+    queryFn: async () => unwrapApiResponse(await getEventsPackages(eventId)) ?? [],
+    enabled: Boolean(eventId),
   });
 
   const modifyEvents = useMutation({
@@ -120,6 +138,7 @@ export const useEventsDetailControllers = (eventId: string, userId: string | und
     fetchEventsRegions,
     fetchEventsSettings,
     storeEventsRsvp,
+    fetchEventsPackages,
     modifyEvents,
     modifyEventsStatus,
     isOrganiser,

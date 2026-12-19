@@ -12,7 +12,8 @@ import type {
 // Guests (anon) may only read the public profile columns granted in
 // migration 028 — naming a private one (email, whatsapp, ...) or `*` makes
 // PostgREST reject the whole query, so every guest-facing select lists them.
-const TALENT_PUBLIC_COLUMNS = 'id, full_name, bio, avatar_url, location, linkedin_url, calendly_url, hourly_rate';
+const TALENT_PUBLIC_COLUMNS =
+  'id, full_name, bio, avatar_url, location, linkedin_url, calendly_url, hourly_rate, mentoring_active, mentoring_price, mentoring_duration_minutes, mentoring_topics';
 
 export const getTalents = async () => {
   return toApiResponse<Talent[]>(

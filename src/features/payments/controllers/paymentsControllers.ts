@@ -2,8 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { unwrapApiResponse } from '@/shared/lib/apiResponse';
 
-import { getPaymentsFeeSettings, updatePaymentsConfirmation } from '../services/paymentsServices';
-import type { PayloadPatchPaymentsConfirmation, PaymentsFeeModule } from '../types/paymentsTypes';
+import {
+  getPaymentsCheckout,
+  getPaymentsEarnings,
+  getPaymentsFeeSettings,
+  postPaymentsCheckout,
+  postPaymentsCheckoutReport,
+  updatePaymentsConfirmation,
+} from '../services/paymentsServices';
+import type {
+  PayloadPatchPaymentsConfirmation,
+  PayloadPostPaymentsCheckout,
+  PayloadPostPaymentsCheckoutReport,
+  PaymentsFeeModule,
+} from '../types/paymentsTypes';
 
 export const usePaymentsControllers = () => {
   const queryClient = useQueryClient();
@@ -16,7 +28,52 @@ export const usePaymentsControllers = () => {
     },
   });
 
-  return { changePaymentsConfirmation };
+  const storePaymentsCheckout = useMutation({
+    mutationFn: async (payload: PayloadPostPaymentsCheckout) => unwrapApiResponse(await postPaymentsCheckout(payload)),
+  });
+
+  return { changePaymentsConfirmation, storePaymentsCheckout };
+};
+
+/**
+ * One QRIS checkout. While the admin has not decided yet (reported), it is
+ * re-read every 10 s so the payer sees "Lunas" without refreshing.
+ */
+export const usePaymentsCheckoutControllers = (checkoutId: string) => {
+  const queryClient = useQueryClient();
+
+  const fetchPaymentsCheckout = useQuery({
+    queryKey: ['paymentsCheckout', checkoutId],
+    queryFn: async () => unwrapApiResponse(await getPaymentsCheckout(checkoutId)),
+    enabled: Boolean(checkoutId),
+    refetchInterval: (query) => (query.state.data?.checkout.status === 'reported' ? 10_000 : false),
+    refetchOnWindowFocus: true,
+  });
+
+  const storePaymentsCheckoutReport = useMutation({
+    mutationFn: async (payload: PayloadPostPaymentsCheckoutReport) =>
+      unwrapApiResponse(await postPaymentsCheckoutReport(payload)),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['paymentsCheckout', checkoutId], data);
+      queryClient.invalidateQueries({ queryKey: ['activity'] });
+    },
+  });
+
+  const storePaymentsCheckout = useMutation({
+    mutationFn: async (payload: PayloadPostPaymentsCheckout) => unwrapApiResponse(await postPaymentsCheckout(payload)),
+  });
+
+  return { fetchPaymentsCheckout, storePaymentsCheckoutReport, storePaymentsCheckout };
+};
+
+/** Paid checkouts the member receives money for (Activity → Earnings). */
+export const usePaymentsEarningsControllers = (enabled = true) => {
+  const fetchPaymentsEarnings = useQuery({
+    queryKey: ['paymentsEarnings'],
+    queryFn: async () => unwrapApiResponse(await getPaymentsEarnings()) ?? [],
+    enabled,
+  });
+  return { fetchPaymentsEarnings };
 };
 
 /**
@@ -38,4 +95,14 @@ export const useFeeActive = (module: PaymentsFeeModule | undefined) => {
   const active = !module || !settings ? true : settings[`${module}_fee_active`] !== false;
 
   return { active, loading: Boolean(module) && fetchPaymentsFeeSettings.isPending };
+};
+
+/** Whether the merchant QRIS is set; until then the old GoAkal link flow stays. */
+export const useQrisEnabled = () => {
+  const fetchPaymentsFeeSettings = useQuery({
+    queryKey: ['paymentsFeeSettings'],
+    queryFn: async () => unwrapApiResponse(await getPaymentsFeeSettings()) ?? null,
+    staleTime: 60_000,
+  });
+  return { enabled: Boolean(fetchPaymentsFeeSettings.data?.qris_payload), loading: fetchPaymentsFeeSettings.isPending };
 };

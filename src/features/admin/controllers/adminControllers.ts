@@ -3,6 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrapApiResponse } from '@/shared/lib/apiResponse';
 
 import {
+  getAdminPayouts,
+  getAdminFeeSummary,
+  patchAdminPayout,
+  postAdminPaymentTelegram,
   deleteAdminAgency,
   deleteAdminAgencyService,
   deleteAdminArticle,
@@ -526,4 +530,37 @@ export const useAdminAgenciesControllers = (enabled: boolean) => {
   });
 
   return { fetchAdminAgencies, changeAdminAgency, removeAdminAgency };
+};
+
+/** Payouts tab: paid QRIS checkouts owed to talents / coaches / hosts. */
+export const useAdminPayoutsControllers = (enabled: boolean) => {
+  const queryClient = useQueryClient();
+
+  const fetchAdminPayouts = useQuery({
+    queryKey: ['adminPayouts'],
+    queryFn: async () => unwrapApiResponse(await getAdminPayouts()) ?? [],
+    enabled,
+  });
+
+  const fetchAdminFeeSummary = useQuery({
+    queryKey: ['adminFeeSummary'],
+    queryFn: async () => unwrapApiResponse(await getAdminFeeSummary()) ?? [],
+    enabled,
+  });
+
+  const modifyAdminPayout = useMutation({
+    mutationFn: async ({ id, payoutStatus }: { id: string; payoutStatus: 'unpaid' | 'paid_out' }) =>
+      unwrapApiResponse(await patchAdminPayout(id, payoutStatus)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminPayouts'] }),
+  });
+
+  return { fetchAdminPayouts, fetchAdminFeeSummary, modifyAdminPayout };
+};
+
+/** Re-sends the Telegram ACC / Tolak message of a reported QRIS payment. */
+export const useAdminPaymentTelegramControllers = () => {
+  const storeAdminPaymentTelegram = useMutation({
+    mutationFn: async (checkoutId: string) => unwrapApiResponse(await postAdminPaymentTelegram(checkoutId)),
+  });
+  return { storeAdminPaymentTelegram };
 };

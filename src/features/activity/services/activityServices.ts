@@ -27,7 +27,7 @@ export const getActivityCourses = async (userId: string) => {
   const [enrollments, certificates] = await Promise.all([
     supabase
       .from('enrollments')
-      .select('id, progress, payment_status, courses(id, title, price)')
+      .select('id, progress, payment_status, amount, courses(id, title, price)')
       .eq('user_id', userId)
       .order('enrolled_at', { ascending: false }) as unknown as Rows<Omit<DataActivityCourse, 'certificateIssuedAt'>>,
     supabase.from('certificates').select('course_id, issued_at').eq('user_id', userId),

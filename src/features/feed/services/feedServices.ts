@@ -77,7 +77,7 @@ export const getFeed = async (payload: PayloadGetFeed) => {
 /** Newest courses for the homepage "Learn" carousel. */
 export const getFeedCourses = async () => {
   return toApiResponse<DataFeedCourses[]>(
-    supabase.from('courses').select('id, title, level, category, created_at').order('created_at', { ascending: false }).limit(8),
+    supabase.from('courses').select('id, title, level, category, created_at').eq('status', 'active').order('created_at', { ascending: false }).limit(8),
     'Courses retrieved successfully'
   );
 };

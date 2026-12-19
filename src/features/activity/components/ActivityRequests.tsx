@@ -62,6 +62,8 @@ export function ActivityRequests({ requests, isLoading, isError, submitting, onS
                 paymentNote={r.dp_payment_note}
                 submitting={submitting}
                 onSubmitConfirmation={(note) => onSubmitPayment({ projectId: r.id, stage: 'dp', note })}
+                projectId={r.id}
+                stage="dp"
               />
             )}
             {showFinal && (
@@ -74,6 +76,8 @@ export function ActivityRequests({ requests, isLoading, isError, submitting, onS
                 paymentNote={r.final_payment_note}
                 submitting={submitting}
                 onSubmitConfirmation={(note) => onSubmitPayment({ projectId: r.id, stage: 'final', note })}
+                projectId={r.id}
+                stage="final"
               />
             )}
           </div>

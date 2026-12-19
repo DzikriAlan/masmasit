@@ -22,6 +22,8 @@ import { ActivityJobs } from '@/features/activity/components/ActivityJobs';
 import { ActivityProjects } from '@/features/activity/components/ActivityProjects';
 import { ActivityRequests } from '@/features/activity/components/ActivityRequests';
 import { ActivityTeams } from '@/features/activity/components/ActivityTeams';
+import { ActivityEarnings } from '@/features/activity/components/ActivityEarnings';
+import { usePaymentsEarningsControllers } from '@/features/payments/controllers/paymentsControllers';
 import { useJobsMyApplicationsControllers } from '@/features/jobs/controllers/jobsControllers';
 import { useTalentsBookingsControllers } from '@/features/talents/controllers/talentsControllers';
 import { useReviewsBookingControllers } from '@/features/reviews/controllers/reviewsControllers';
@@ -52,6 +54,7 @@ function MyActivityContent() {
     storeActivityRequestPayment,
   } = useActivityControllers(user?.id);
   const { fetchReviewsBookingMine, storeReviewsBooking } = useReviewsBookingControllers(user?.id);
+  const { fetchPaymentsEarnings } = usePaymentsEarningsControllers(Boolean(user?.id));
 
   const [filters, setFilters] = useState<{ tab: ActivityTab | null }>({ tab: null });
 
@@ -65,6 +68,7 @@ function MyActivityContent() {
     const teams = fetchActivityTeams.data ?? { owned: [], joined: [], collabs: [] };
     const requests = fetchActivityRequests.data ?? { requests: [], fallbackUrl: null };
     const jobs = fetchActivityJobs.data ?? { company: null, jobs: [] };
+    const earnings = fetchPaymentsEarnings.data ?? [];
     const myRatings = Object.fromEntries((fetchReviewsBookingMine.data ?? []).map((r) => [r.booking_id, r.rating]));
 
     const isTalent = Boolean(profile?.is_talent);
@@ -77,6 +81,8 @@ function MyActivityContent() {
       teams: teams.owned.length + teams.joined.length + teams.collabs.length > 0,
       requests: requests.requests.length > 0 || roles.includes('client'),
       jobs: Boolean(jobs.company) || roles.includes('company'),
+      // Talents, coaches and hosts with at least one verified QRIS payment.
+      earnings: earnings.length > 0,
     };
     const tabs = ACTIVITY_TABS.filter((tab) => visible[tab]);
 
@@ -109,6 +115,7 @@ function MyActivityContent() {
       teams,
       requests,
       jobs,
+      earnings,
       myRatings,
       tabs,
       activeTab: getActiveTab(),
@@ -123,6 +130,7 @@ function MyActivityContent() {
         teams: t('Teams', 'Tim'),
         requests: t('Requests', 'Permintaan'),
         jobs: t('Jobs', 'Lowongan'),
+        earnings: t('Earnings', 'Pendapatan'),
       } as Record<ActivityTab, string>,
     };
   }, [
@@ -150,6 +158,7 @@ function MyActivityContent() {
     fetchActivityRequests.isPending,
     fetchActivityJobs.data,
     fetchActivityJobs.isPending,
+    fetchPaymentsEarnings.data,
     fetchReviewsBookingMine.data,
   ]);
 
@@ -271,6 +280,10 @@ function MyActivityContent() {
 
               <TabsContent value="jobs">
                 <ActivityJobs jobs={data.jobs} isLoading={false} isError={fetchActivityJobs.isError} />
+              </TabsContent>
+
+              <TabsContent value="earnings">
+                <ActivityEarnings earnings={data.earnings} isLoading={false} isError={fetchPaymentsEarnings.isError} />
               </TabsContent>
             </Tabs>
           )}

@@ -11,6 +11,8 @@ import { TONE_CHIP, toneOf } from '@/shared/lib/tones';
 import { cn } from '@/shared/lib/utils';
 
 export interface EventsCardItem {
+  /** Gathering (migration 043): paid meetup with ticket packages. */
+  isGathering?: boolean;
   id: string;
   title: string;
   description: string;
@@ -46,11 +48,15 @@ export function EventsCard({
         {event.isCancelled && (
           <Badge variant="destructive" className="text-[11px]">{t('Cancelled', 'Dibatalkan')}</Badge>
         )}
-        <Badge variant="outline" className={cn('text-[11px] capitalize', TONE_CHIP[toneOf('events')])}>
-          {event.type}
-        </Badge>
+        {event.isGathering ? (
+          <Badge className="text-[11px]">{t('MasmasIT Gathering', 'Gathering MasmasIT')}</Badge>
+        ) : (
+          <Badge variant="outline" className={cn('text-[11px] capitalize', TONE_CHIP[toneOf('events')])}>
+            {event.type}
+          </Badge>
+        )}
         {event.regionName && <Badge variant="outline" className="text-[11px]">{event.regionName}</Badge>}
-        {event.isPaid && event.priceLabel && (
+        {(event.isPaid || event.isGathering) && event.priceLabel && (
           <Badge variant="secondary" className="text-[11px]">{event.priceLabel}</Badge>
         )}
       </div>

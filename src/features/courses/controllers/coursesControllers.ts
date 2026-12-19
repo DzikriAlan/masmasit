@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { unwrapApiResponse } from '@/shared/lib/apiResponse';
+import { postPaymentsOrderNotify } from '@/features/payments/services/paymentsServices';
 
 import {
   getCourses,
@@ -75,7 +76,8 @@ export const useCoursesDetailControllers = (courseId: string, userId: string | u
   const storeCoursesEnrollment = useMutation({
     mutationFn: async (payload: PayloadPostCoursesEnrollment) =>
       unwrapApiResponse(await postCoursesEnrollment(payload)),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data?.id) postPaymentsOrderNotify({ table: 'enrollments', id: data.id });
       queryClient.invalidateQueries({ queryKey: ['coursesEnrollment', courseId] });
     },
   });

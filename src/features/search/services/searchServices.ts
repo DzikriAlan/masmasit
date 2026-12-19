@@ -34,7 +34,7 @@ export const getSearch = async (query: string) => {
         .or(`full_name.ilike.${like},bio.ilike.${like}`)
         .limit(5),
       supabase.from('jobs').select('id, title, location, companies(name)').or(`title.ilike.${like},description.ilike.${like}`).eq('status', 'open').limit(5),
-      supabase.from('courses').select('id, title, level, category').or(`title.ilike.${like},description.ilike.${like}`).limit(5),
+      supabase.from('courses').select('id, title, level, category').or(`title.ilike.${like},description.ilike.${like}`).eq('status', 'active').limit(5),
       supabase.from('projects').select('id, title, budget_min, budget_max').or(`title.ilike.${like},description.ilike.${like}`).eq('status', 'open').limit(5),
       supabase.from('agencies').select('id, name, slug, description').eq('approval_status', 'approved').or(`name.ilike.${like},description.ilike.${like}`).limit(5),
       supabase

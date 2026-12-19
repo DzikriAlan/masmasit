@@ -53,6 +53,8 @@ export const useJobsEditControllers = (jobId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['jobsOwned'] });
       queryClient.invalidateQueries({ queryKey: ['jobsDetail', jobId] });
       queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['jobsDrafts'] });
+      queryClient.invalidateQueries({ queryKey: ['jobsExport'] });
     },
   });
 

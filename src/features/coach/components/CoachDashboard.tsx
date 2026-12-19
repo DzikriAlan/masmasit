@@ -39,6 +39,10 @@ import type {
 import { useCoachControllers, useCoachParticipantsControllers } from '@/features/coach/controllers/coachControllers';
 import { CoachParticipants } from '@/features/coach/components/CoachParticipants';
 import { CoachCourseEditDialog, type CoachCourseFormValues } from '@/features/coach/components/CoachCourseEditDialog';
+import {
+  CoachCourseStatusBadge, CoachCourseStatusSelect, toCoachCourseStatus, useCoachCourseStatusHint,
+} from '@/features/coach/components/CoachCourseStatus';
+import type { CoachCourseStatus } from '@/features/coach/types/coachTypes';
 import { CourseMaterialContent } from '@/components/course-material-content';
 import { loginHref } from '@/shared/lib/utils';
 import { getYoutubeEmbedUrl } from '@/shared/lib/youtube';
@@ -46,15 +50,16 @@ import { getYoutubeEmbedUrl } from '@/shared/lib/youtube';
 export default function CoachDashboard() {
   const { user, profile, loading, refreshProfile } = useAuth();
   const { t } = useLang();
+  const statusHint = useCoachCourseStatusHint();
   const router = useRouter();
   const [showCreate, setShowCreate] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
-  const [form, setForm] = useState({ title: '', description: '', level: 'beginner', category: '', price: '0' });
+  const [form, setForm] = useState({ title: '', description: '', level: 'beginner', category: '', price: '0', status: 'active' as CoachCourseStatus });
   const [courseEdit, setCourseEdit] = useState({
     isOpen: false,
     isDeleteOpen: false,
-    values: { title: '', description: '', level: 'beginner', category: '', price: '0' } as CoachCourseFormValues,
+    values: { title: '', description: '', level: 'beginner', category: '', price: '0', status: 'active' } as CoachCourseFormValues,
   });
 
   // Module form
@@ -90,6 +95,7 @@ export default function CoachDashboard() {
     changeCoachApplication,
     storeCoachCourses,
     modifyCoachCourses,
+    modifyCoachCoursesStatus,
     removeCoachCourses,
     storeCoachModules,
     modifyCoachModules,
@@ -161,6 +167,7 @@ export default function CoachDashboard() {
         level: form.level,
         category: form.category || null,
         price: parseInt(form.price) || 0,
+        status: form.status,
       });
     } catch {
       toast.error(t('Failed to create course', 'Gagal membuat kursus'));
@@ -168,7 +175,7 @@ export default function CoachDashboard() {
     }
     toast.success(t('Course created!', 'Kursus dibuat!'));
     setShowCreate(false);
-    setForm({ title: '', description: '', level: 'beginner', category: '', price: '0' });
+    setForm({ title: '', description: '', level: 'beginner', category: '', price: '0', status: 'active' });
   };
 
   const editCourseDialog = () => {
@@ -182,6 +189,7 @@ export default function CoachDashboard() {
         level: selectedCourse.level,
         category: selectedCourse.category ?? '',
         price: String(selectedCourse.price ?? 0),
+        status: toCoachCourseStatus(selectedCourse.status),
       },
     }));
   };
@@ -206,6 +214,7 @@ export default function CoachDashboard() {
           level: values.level,
           category: values.category.trim() || null,
           price: parseInt(values.price) || 0,
+          status: values.status,
         },
       });
     } catch {
@@ -214,6 +223,17 @@ export default function CoachDashboard() {
     }
     toast.success(t('Course updated', 'Kursus diperbarui'));
     clearCourseDialog();
+  };
+
+  const submitCourseStatus = async (status: CoachCourseStatus) => {
+    if (!selectedCourse || status === toCoachCourseStatus(selectedCourse.status)) return;
+    try {
+      await modifyCoachCoursesStatus.mutateAsync({ courseId: selectedCourse.id, data: { status } });
+    } catch {
+      toast.error(t('Failed to update status', 'Gagal mengubah status'));
+      return;
+    }
+    toast.success(t('Status updated', 'Status diperbarui'));
   };
 
   const editCourseDeleteDialog = (isDeleteOpen: boolean) => {
@@ -496,13 +516,25 @@ export default function CoachDashboard() {
 
           <Card className="glass mb-6">
             <CardContent className="p-6">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <CoachCourseStatusBadge status={selectedCourse.status} />
                 <Badge variant="secondary" className="capitalize text-xs">{selectedCourse.level}</Badge>
                 {selectedCourse.category && <Badge variant="outline" className="text-xs">{selectedCourse.category}</Badge>}
                 {selectedCourse.price === 0 ? <Badge variant="default">Free</Badge> : <Badge variant="outline">Rp {(selectedCourse.price / 1000).toFixed(0)}K</Badge>}
               </div>
               <h1 className="mt-3 font-display text-2xl font-semibold">{selectedCourse.title}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{selectedCourse.enrollments?.length ?? 0} {t('enrolled', 'terdaftar')}</p>
+              <div className="mt-4 space-y-1.5">
+                <Label htmlFor="course-status">{t('Status', 'Status')}</Label>
+                <CoachCourseStatusSelect
+                  id="course-status"
+                  className="h-9 w-full sm:w-48"
+                  value={toCoachCourseStatus(selectedCourse.status)}
+                  disabled={modifyCoachCoursesStatus.isPending}
+                  onEditStatus={submitCourseStatus}
+                />
+                <p className="text-xs text-muted-foreground">{statusHint(toCoachCourseStatus(selectedCourse.status))}</p>
+              </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={editCourseDialog} className="gap-2">
                   <Pencil className="h-3.5 w-3.5" /> {t('Edit course', 'Ubah kursus')}
@@ -941,6 +973,11 @@ export default function CoachDashboard() {
                     <div className="space-y-2"><Label htmlFor="ccat">{t('Category', 'Kategori')}</Label><Input id="ccat" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Frontend" /></div>
                     <div className="space-y-2"><Label htmlFor="cprice">{t('Price (IDR, 0 = free)', 'Harga (IDR, 0 = gratis)')}</Label><Input id="cprice" type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="0" /></div>
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="cstatus">{t('Status', 'Status')}</Label>
+                    <CoachCourseStatusSelect id="cstatus" className="w-full sm:w-48" value={form.status} onEditStatus={(status) => setForm({ ...form, status })} />
+                    <p className="text-xs text-muted-foreground">{statusHint(form.status)}</p>
+                  </div>
                   <div className="flex gap-2">
                     <Button variant="outline" onClick={() => setShowCreate(false)}>{t('Cancel', 'Batal')}</Button>
                     <Button onClick={saveCourse} disabled={saving || !form.title || !form.description} className="gap-2">
@@ -959,7 +996,8 @@ export default function CoachDashboard() {
                   <Card key={c.id} className="glass group cursor-pointer transition-all hover:border-primary/40" onClick={() => setSelectedCourseId(c.id)}>
                     <CardContent className="flex items-center justify-between p-5">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CoachCourseStatusBadge status={c.status} />
                           <Badge variant="secondary" className="capitalize text-xs">{c.level}</Badge>
                           {c.category && <Badge variant="outline" className="text-xs">{c.category}</Badge>}
                         </div>

@@ -18,6 +18,7 @@ import {
   postCoachQuizzes,
   updateCoachApplication,
   updateCoachCourses,
+  updateCoachCoursesStatus,
   updateCoachMaterials,
   updateCoachModules,
   updateCoachQuizQuestions,
@@ -30,6 +31,7 @@ import type {
   PayloadPostCoachQuizQuestions,
   PayloadPostCoachQuizzes,
   PayloadUpdateCoachCourses,
+  PayloadUpdateCoachCoursesStatus,
   PayloadUpdateCoachMaterials,
   PayloadUpdateCoachModules,
   PayloadUpdateCoachQuizQuestions,
@@ -41,6 +43,15 @@ export const useCoachControllers = (userId: string | undefined) => {
 
   const invalidateCoachCourses = () => {
     queryClient.invalidateQueries({ queryKey: ['coachCourses', userId] });
+  };
+
+  // Title, price and status also show in the catalogue, the detail page and Activity.
+  const invalidateCoursesViews = () => {
+    invalidateCoachCourses();
+    queryClient.invalidateQueries({ queryKey: ['courses'] });
+    queryClient.invalidateQueries({ queryKey: ['coursesDetail'] });
+    queryClient.invalidateQueries({ queryKey: ['coursesMine'] });
+    queryClient.invalidateQueries({ queryKey: ['activityCourses'] });
   };
 
   const fetchCoachCourses = useQuery({
@@ -59,13 +70,19 @@ export const useCoachControllers = (userId: string | undefined) => {
   const storeCoachCourses = useMutation({
     mutationFn: async (payload: PayloadPostCoachCourses) =>
       unwrapApiResponse(await postCoachCourses(payload)),
-    onSuccess: invalidateCoachCourses,
+    onSuccess: invalidateCoursesViews,
   });
 
   const modifyCoachCourses = useMutation({
     mutationFn: async (payload: { courseId: string; data: PayloadUpdateCoachCourses }) =>
       unwrapApiResponse(await updateCoachCourses(payload.courseId, payload.data)),
-    onSuccess: invalidateCoachCourses,
+    onSuccess: invalidateCoursesViews,
+  });
+
+  const modifyCoachCoursesStatus = useMutation({
+    mutationFn: async (payload: { courseId: string; data: PayloadUpdateCoachCoursesStatus }) =>
+      unwrapApiResponse(await updateCoachCoursesStatus(payload.courseId, payload.data)),
+    onSuccess: invalidateCoursesViews,
   });
 
   const removeCoachCourses = useMutation({
@@ -150,6 +167,7 @@ export const useCoachControllers = (userId: string | undefined) => {
     changeCoachApplication,
     storeCoachCourses,
     modifyCoachCourses,
+    modifyCoachCoursesStatus,
     removeCoachCourses,
     storeCoachModules,
     modifyCoachModules,

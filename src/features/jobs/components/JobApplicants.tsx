@@ -18,6 +18,7 @@ import { LinkifiedText, extractUrls, urlLabel } from '@/shared/lib/linkify';
 
 import { usePostJobControllers, useJobsEmployerControllers } from '@/features/jobs/controllers/jobsControllers';
 import { JobsEditDialog } from '@/features/jobs/components/JobsEditDialog';
+import { JobsDrafts } from '@/features/jobs/components/JobsDrafts';
 
 const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'outline' | 'destructive'> = {
   pending: 'outline',
@@ -40,7 +41,8 @@ export default function JobApplicants() {
   const { fetchJobsOwned, fetchJobsApplicants, changeJobsApplicationStatus, changeJobsStatus } =
     useJobsEmployerControllers(company?.id, selectedJobId);
 
-  const jobs = fetchJobsOwned.data ?? [];
+  // Drafts have their own section above; applicants only exist for published jobs.
+  const jobs = (fetchJobsOwned.data ?? []).filter((j) => j.status !== 'draft');
   const pagedJobs = usePagination(jobs);
   const applicants = fetchJobsApplicants.data ?? [];
   const pagedApplicants = usePagination(applicants);
@@ -104,6 +106,10 @@ export default function JobApplicants() {
         <div className="mb-8">
           <h1 className="font-display text-3xl font-semibold">{t('Applicants', 'Pelamar')}</h1>
           <p className="mt-1 text-muted-foreground">{company.name}</p>
+        </div>
+
+        <div className="mb-6 empty:hidden">
+          <JobsDrafts companyId={company.id} />
         </div>
 
         {jobs.length === 0 ? (

@@ -10,6 +10,8 @@ import type {
   PayloadUpdateEvents,
   PayloadPostEvents,
   PayloadPostEventsRsvp,
+  PayloadPostEventsPackages,
+  DataEventsPackage,
 } from '../types/eventsTypes';
 
 export const getEvents = async () => {
@@ -37,7 +39,36 @@ export const getEventsSettings = async () => {
 };
 
 export const postEvents = async (payload: PayloadPostEvents) => {
-  return toApiResponse<null>(supabase.from('events').insert(payload), 'Event created successfully');
+  return toApiResponse<{ id: string }>(
+    supabase.from('events').insert(payload).select('id').single(),
+    'Event created successfully'
+  );
+};
+
+/** Ticket packages of a gathering; written by the organiser (migration 043 RLS). */
+export const postEventsPackages = async (payload: PayloadPostEventsPackages[]) => {
+  return toApiResponse<null>(supabase.from('event_ticket_packages').insert(payload), 'Packages created successfully');
+};
+
+/** Packages with seats taken. Counts come from an RPC because RSVPs are private. */
+export const getEventsPackages = async (eventId: string) => {
+  const [packages, availability] = await Promise.all([
+    supabase
+      .from('event_ticket_packages')
+      .select('id, event_id, name, description, price, quota, sort_order')
+      .eq('event_id', eventId)
+      .order('sort_order')
+      .order('price'),
+    supabase.rpc('get_event_package_availability', { p_event_id: eventId }),
+  ]);
+  const taken = new Map(((availability.data ?? []) as { package_id: string; taken: number }[]).map((r) => [r.package_id, r.taken]));
+  return toApiResponse<DataEventsPackage[]>(
+    Promise.resolve({
+      data: packages.data ? packages.data.map((p) => ({ ...p, taken: taken.get(p.id) ?? 0 })) : null,
+      error: packages.error ?? availability.error,
+    }),
+    'Packages retrieved successfully'
+  );
 };
 
 /**
@@ -47,7 +78,9 @@ export const postEvents = async (payload: PayloadPostEvents) => {
  */
 export const postEventsRsvp = async (payload: PayloadPostEventsRsvp) => {
   return toApiResponse<string>(
-    supabase.rpc('create_event_rsvp', { p_event_id: payload.event_id }),
+    payload.package_id
+      ? supabase.rpc('create_event_rsvp_package', { p_event_id: payload.event_id, p_package_id: payload.package_id })
+      : supabase.rpc('create_event_rsvp', { p_event_id: payload.event_id }),
     'RSVP created successfully'
   );
 };
@@ -67,7 +100,7 @@ export const getEventsMyRsvp = async (eventId: string, userId: string) => {
   return toApiResponse<DataEventsMyRsvp>(
     supabase
       .from('event_rsvps')
-      .select('id, payment_status, payment_note')
+      .select('id, payment_status, payment_note, package_id')
       .eq('event_id', eventId)
       .eq('user_id', userId)
       .maybeSingle(),
