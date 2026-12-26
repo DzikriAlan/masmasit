@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { successJson, errorJson, failureJson, API_ERROR_CODE } from '@server/apiResponse';
-import { withAdmin } from '@server/serverAuth';
+import { withSuperAdmin } from '@server/serverAuth';
 import { updateAdminPayment, PAYMENT_TABLES } from '@server/admin/adminService';
 import type { PaymentTable } from '@server/admin/adminService';
 import { checkAffected, checkRegionAccess } from '@server/admin/adminRegion';
@@ -10,7 +10,7 @@ import { getLatestCheckoutFor, updateCheckoutDecision } from '@server/payments/c
 
 /** Body `{ action: 'paid' | 'reset', subField?: 'dp' | 'final' }` (subField for agency_projects). */
 export const PATCH = async (req: NextRequest, { params }: { params: { table: string; id: string } }) =>
-  withAdmin(async (ctx) => {
+  withSuperAdmin(async (ctx) => {
     if (!(PAYMENT_TABLES as readonly string[]).includes(params.table)) {
       return errorJson(API_ERROR_CODE.VALIDATION_ERROR, 'Unknown payment table.');
     }
