@@ -329,10 +329,15 @@ export default function EventsDetail({ eventId }: Props) {
 
                 <div className="mt-6 border-t border-border pt-5">
                   {data.isCancelled ? (
-                    <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
-                      <Ban className="h-4 w-4" />
-                      {t('This event has been cancelled. RSVPs are closed.', 'Event ini dibatalkan. RSVP ditutup.')}
-                    </p>
+                    <div>
+                      <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+                        <Ban className="h-4 w-4" />
+                        {t('This event has been cancelled. RSVPs are closed.', 'Event ini dibatalkan. RSVP ditutup.')}
+                      </p>
+                      {data.myRsvp?.payment_status === 'paid' && (
+                        <p className="mt-2 text-sm text-muted-foreground">{t('Cancelled, refund processed by admin.', 'Dibatalkan, refund diproses admin.')}</p>
+                      )}
+                    </div>
                   ) : data.isRegistered ? (
                     <p className="flex items-center gap-1.5 text-sm font-medium text-success">
                       <CheckCircle2 className="h-4 w-4" /> {t('Registered', 'Terdaftar')}

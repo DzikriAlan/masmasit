@@ -3,7 +3,7 @@
 import { friendlyError } from '@/shared/lib/friendlyError';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Loader2, Check, X, Users, Briefcase, Code2, GraduationCap, Star, TrendingUp, Settings, Calendar, FolderKanban, Ban, CreditCard, BarChart3, ExternalLink, RotateCcw, Building2 } from 'lucide-react';
+import { ShieldCheck, Loader2, Check, X, Users, Briefcase, Code2, GraduationCap, Star, TrendingUp, Settings, Calendar, FolderKanban, Ban, CreditCard, BarChart3, ExternalLink, RotateCcw, Building2, Eye, EyeOff } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { useLang } from '@/components/language-provider';
@@ -32,6 +32,9 @@ import AdminApplications from '@/features/admin/components/AdminApplications';
 import AdminMembers from '@/features/admin/components/AdminMembers';
 import AdminAgencies from '@/features/admin/components/AdminAgencies';
 import AdminPayouts from '@/features/admin/components/AdminPayouts';
+import AdminPayConfirmButton from '@/features/admin/components/AdminPayConfirmButton';
+import AdminPaymentCases from '@/features/admin/components/AdminPaymentCases';
+import { getWaitingLabel } from '@/features/admin/utils/payoutDeadline';
 import { useAdminPaymentTelegramControllers } from '@/features/admin/controllers/adminControllers';
 import { getQrisMerchantName, getQrisValidationError } from '@/shared/lib/qris';
 import AdminApprovalSection from '@/features/admin/components/AdminApprovalSection';
@@ -54,6 +57,8 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [settingsForm, setSettingsForm] = useState<any>(null);
+  // The QRIS text holds the merchant's real name and account: keep it blurred unless asked.
+  const [showQris, setShowQris] = useState(false);
   // The approvals tab only shows what still needs a decision.
   const pendingOnly = true;
   const [openApprovals, setOpenApprovals] = useState<Record<string, boolean>>({});
@@ -575,16 +580,26 @@ export default function AdminDashboard() {
                                 {row.checkoutStatus === 'pending' && <span className="ml-1 text-xs text-muted-foreground">({t('not reported yet', 'belum dilaporkan')})</span>}
                               </p>
                             )}
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {t('Waiting', 'Menunggu')}: {getWaitingLabel(row.reportedAt ?? row.created_at, new Date(), 'id')}
+                            </p>
                             {row.note && <p className="mt-1 text-xs text-muted-foreground">{t('Note', 'Catatan')}: {row.note}</p>}
                           </div>
-                          <div className="flex flex-wrap gap-2">
-                            {row.checkoutStatus === 'reported' && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {!isSuperAdmin && (
+                              <span className="text-xs text-muted-foreground">{t('Waiting for super admin verification', 'Menunggu verifikasi super admin')}</span>
+                            )}
+                            {isSuperAdmin && row.checkoutStatus === 'reported' && (
                               <Button size="sm" variant="ghost" onClick={() => submitPaymentTelegram(row)} disabled={storeAdminPaymentTelegram.isPending}>
                                 {t('Resend Telegram', 'Kirim ulang Telegram')}
                               </Button>
                             )}
-                            <Button size="sm" onClick={() => modifyPaymentPaid(row)} className="gap-1"><Check className="h-3.5 w-3.5" /> {t('Mark Paid', 'Tandai Lunas')}</Button>
-                            <Button size="sm" variant="outline" onClick={() => modifyPaymentReset(row)} className="gap-1"><RotateCcw className="h-3.5 w-3.5" /> {t('Reset', 'Reset')}</Button>
+                            {isSuperAdmin && (
+                              <>
+                                <AdminPayConfirmButton table={row.table} id={row.id} subField={row.subField} onConfirm={() => modifyPaymentPaid(row)} />
+                                <Button size="sm" variant="outline" onClick={() => modifyPaymentReset(row)} className="gap-1"><RotateCcw className="h-3.5 w-3.5" /> {t('Reset', 'Reset')}</Button>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -594,6 +609,7 @@ export default function AdminDashboard() {
                 )}
               </CardContent>
             </Card>
+            {isSuperAdmin && <AdminPaymentCases enabled={authChecked} />}
           </TabsContent>
 
           {/* Agency Projects */}
@@ -702,19 +718,30 @@ export default function AdminDashboard() {
                         )}
                       </p>
                       <div className="space-y-2">
-                        <Label htmlFor="qris">{t('Static QRIS text', 'Teks QRIS statis')}</Label>
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="qris">{t('Static QRIS text', 'Teks QRIS statis')}</Label>
+                          <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => setShowQris((v) => !v)} aria-pressed={showQris}>
+                            {showQris ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            {showQris ? t('Hide', 'Sembunyikan') : t('Show', 'Tampilkan')}
+                          </Button>
+                        </div>
                         <textarea
                           id="qris"
                           rows={3}
                           spellCheck={false}
-                          className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+                          autoComplete="off"
+                          className={`w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs transition-[filter] ${showQris ? '' : 'blur-sm select-none'}`}
                           value={settings.qris_payload ?? ''}
                           onChange={(e) => setSettings({ ...settings, qris_payload: e.target.value })}
                           placeholder="00020101021126..."
                         />
                         {settings.qris_payload?.trim() && (
                           <p className={`text-xs ${getQrisValidationError(settings.qris_payload) ? 'text-destructive' : 'text-success'}`}>
-                            {getQrisValidationError(settings.qris_payload) ?? `${t('Valid QRIS', 'QRIS valid')} · ${getQrisMerchantName(settings.qris_payload) ?? ''}`}
+                            {getQrisValidationError(settings.qris_payload) ?? (
+                              <>
+                                {t('Valid QRIS', 'QRIS valid')} · <span className={showQris ? '' : 'blur-sm select-none'}>{getQrisMerchantName(settings.qris_payload) ?? ''}</span>
+                              </>
+                            )}
                           </p>
                         )}
                       </div>

@@ -10,7 +10,7 @@ Idempotent: every statement can be replayed.
 
 ## E2 (RC10, S2) - paid course content is read in the database, not the browser
 - can_read_course_module(module_id) is true when the module is free, the course
-  is free (price = 0), the reader is the coach or an admin, or the reader has a
+  is free (price = 0), the course fee switch is off (app_settings.lms_fee_active), the reader is the coach or an admin, or the reader has a
   paid enrollment.
 - course_materials, quizzes and quiz_questions SELECT policies use it.
   course_modules stays readable (table of contents).
@@ -94,6 +94,7 @@ AS $$
       AND (
         cm.is_free
         OR c.price = 0
+        OR NOT COALESCE((SELECT lms_fee_active FROM app_settings LIMIT 1), false)
         OR c.coach_id = auth.uid()
         OR is_admin()
         OR EXISTS (

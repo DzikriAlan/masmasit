@@ -241,6 +241,24 @@ Contoh perilaku Q1 sampai Q22 disepakati sebelum E dikerjakan. Pekerjaan selesai
 
 Test integration butuh **database uji terpisah**, bukan produksi. Ini belum tersedia atau belum saya periksa.
 
+## Status Execute (27 Des 2026)
+
+Semua E1 sampai E19 sudah dikerjakan di kode dan lolos `tsc`, `next build`, dan 74 unit test. Yang belum bisa dibuktikan:
+
+- Migration 045 dan 046 belum dijalankan ke database mana pun. Test integration Q1 sampai Q16 butuh database uji terpisah.
+- Test agent-browser (Q10, Q12, Q14, Q15, Q17, Q19 sampai Q22) belum dijalankan.
+- E8: "Kasus uang" dibuat lewat form super admin. Kasus "batal" dibuat otomatis oleh trigger saat booking, RSVP, atau event yang sudah dibayar dibatalkan.
+- E9: pelunasan manual tercatat sebagai baris `payment_checkouts` berstatus lunas dengan `unique_code` 0.
+- E12: panduan fitur berupa kartu di Dasbor member (bukan popup), bisa ditutup, tersimpan per perangkat.
+- E13: akun regional admin untuk PIC dibuat nanti. Fitur "lapor hasil meetup" belum dibangun karena bentuknya belum ditentukan.
+- E14: Spotlight memuat ulang urutannya tiap 15 detik selama halaman terbuka (polling, bukan langganan data langsung).
+- E15: Dasbor member sekarang berisi profil, aktivitas terbaru, dan peluang di bagian atas.
+- E16: impor dan ekspor CSV dan Excel loker sudah ada. Cakupan untuk admin belum diperiksa.
+- E17 dan E18: halaman utama memakai endpoint publik `/api/v1/public/ecosystem` (jumlah dan beberapa judul terbaru, di-cache 60 detik). Data contoh dan marquee per kartu dihapus.
+- E19: durasi marquee Stories 15 detik per kartu.
+- Env Vercel `TELEGRAM_ADMIN_IDS` (E4) tidak bisa diubah dari kode. Hanya Mas Tri dan Dzik yang boleh ada di sana.
+- Syarat baca materi (S2) juga memakai saklar `app_settings.lms_fee_active`: bila mati, semua modul terbaca.
+
 ## Penanggung jawab dan metrik
 
 - Penanggung jawab: Dzikri.

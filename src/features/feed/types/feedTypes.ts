@@ -37,3 +37,23 @@ export interface Feed {
   statusSubtitle: string;
   data: DataFeed[] | null;
 }
+
+export type DataEcosystemArea = 'jobs' | 'projects' | 'talents' | 'services' | 'learn' | 'events' | 'spotlight' | 'discussions' | 'members';
+
+export interface DataEcosystemItem {
+  id: string;
+  title: string;
+  meta: string | null;
+  href: string;
+}
+
+export interface DataEcosystemActivity extends DataEcosystemItem {
+  area: DataEcosystemArea;
+  created_at: string;
+}
+
+/** Landing page: a count per area, the latest rows, and the newest activity. */
+export interface DataEcosystem {
+  areas: Record<DataEcosystemArea, { count: number; items: DataEcosystemItem[] }>;
+  activity: DataEcosystemActivity[];
+}

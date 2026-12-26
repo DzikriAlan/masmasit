@@ -463,7 +463,10 @@ export const getAdminPayments = async (ctx: AuthContext) => {
     }
   }
 
-  rows.sort((a, b) => new Date(String(b.created_at)).getTime() - new Date(String(a.created_at)).getTime());
+  // Longest waiting first: a reported payment waits since it was reported,
+  // anything else since it was created. Nothing in the queue gets buried.
+  const waitingSince = (row: Record<string, unknown>) => new Date(String(row.reportedAt ?? row.created_at)).getTime();
+  rows.sort((a, b) => waitingSince(a) - waitingSince(b));
   return { data: rows, error: null };
 };
 

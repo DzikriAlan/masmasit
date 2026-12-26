@@ -15,12 +15,19 @@ import {
 } from '../services/spotlightServices';
 import type { DataSpotlight, PayloadPostSpotlight } from '../types/spotlightTypes';
 
+/** How often the ranking refreshes while the Spotlight page is open. */
+const SPOTLIGHT_REFRESH_MS = 15_000;
+
 export const useSpotlightControllers = (userId: string | undefined) => {
   const queryClient = useQueryClient();
 
   const fetchSpotlight = useQuery({
     queryKey: ['spotlight'],
     queryFn: async () => unwrapApiResponse(await getSpotlight()) ?? [],
+    // Live ranking: a like from anyone moves the list without a reload. Polling,
+    // only while the tab is open, the same approach as the payment page.
+    refetchInterval: SPOTLIGHT_REFRESH_MS,
+    refetchOnWindowFocus: true,
   });
 
   const fetchSpotlightAgenciesOwned = useQuery({

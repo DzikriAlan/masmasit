@@ -94,6 +94,9 @@ export function ActivityBookings({
               </p>
             )}
             {b.notes && <p className="mt-2 rounded-md bg-muted/40 p-3 text-sm">{b.notes}</p>}
+            {b.status === 'cancelled' && b.payment_status === 'paid' && (
+              <p className="mt-2 text-xs text-muted-foreground">{t('Cancelled, refund processed by admin.', 'Dibatalkan, refund diproses admin.')}</p>
+            )}
             {b.status === 'pending' && (
               <div className="mt-3 flex gap-2">
                 <Button size="sm" onClick={() => onEditBookingStatus(b.id, 'confirmed')}>{t('Accept', 'Terima')}</Button>

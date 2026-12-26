@@ -1,7 +1,8 @@
 import { supabase } from '@/shared/lib/supabase';
 import { API_ERROR_CODE, errorResponse, successResponse, toApiResponse } from '@/shared/lib/apiResponse';
+import { apiGet } from '@/shared/lib/api';
 
-import type { DataFeed, DataFeedCourses, DataFeedEvents, PayloadGetFeed } from '../types/feedTypes';
+import type { DataEcosystem, DataFeed, DataFeedCourses, DataFeedEvents, PayloadGetFeed } from '../types/feedTypes';
 
 /**
  * Public activity across the platform: newest open jobs, open projects,
@@ -95,3 +96,6 @@ export const getFeedEvents = async () => {
     'Events retrieved successfully'
   );
 };
+
+/** Counts and latest rows for the landing page Ekosistem and Aktivitas terkini sections. */
+export const getEcosystem = async () => apiGet<DataEcosystem>('/public/ecosystem');

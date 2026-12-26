@@ -22,6 +22,8 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
 import { useDashboardControllers } from '@/features/dashboard/controllers/dashboardControllers';
+import HomeOverview from '@/features/dashboard/components/HomeOverview';
+import FeatureGuideCard from '@/features/onboarding/components/FeatureGuideCard';
 import { friendlyError } from '@/shared/lib/friendlyError';
 import { loginHref } from '@/shared/lib/utils';
 
@@ -156,6 +158,11 @@ export default function DashboardOverview() {
             ))}
           </div>
         </div>
+
+        <HomeOverview />
+
+        {/* New-member guide: three features to try; closes for good on this device */}
+        {!roles.includes('super_admin') && !roles.includes('regional_admin') && <FeatureGuideCard />}
 
         {/* Email verification banner */}
         {user && !isEmailVerified && (

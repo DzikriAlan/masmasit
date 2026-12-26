@@ -10,8 +10,8 @@ import { useLang } from '@/components/language-provider';
 import { useAuth } from '@/components/auth-provider';
 import { supabase } from '@/shared/lib/supabase';
 import { CONTACT_EMAIL, waLink } from '@/shared/lib/external';
-import { useFeedHomeControllers } from '@/features/feed/controllers/feedControllers';
-import { useFeedLabels } from '@/features/feed/components/FeedItem';
+import { LandingActivity } from '@/features/feed/components/LandingActivity';
+import { LandingEcosystem } from '@/features/feed/components/LandingEcosystem';
 import { useTalentsControllers } from '@/features/talents/controllers/talentsControllers';
 import { Button } from '@/components/ui/button';
 import heroBackground from '@/shared/images/backgroundhero2.png';
@@ -37,77 +37,13 @@ const tones = {
 } as const;
 type Tone = keyof typeof tones;
 
-/* Organisation monogram used where a logo/icon would otherwise go. */
-const initials = (name: string) => name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-
-
 /* ---------------------------------------------------------------- content */
-
-const ecosystem = [
-  { key: 'jobs', tone: 'blue' as Tone, href: '/app/jobs', en: 'Jobs', id: 'Lowongan', leadEn: 'Find your next role,', leadId: 'Temukan peran berikutnya,', boldEn: 'full-time or freelance.', boldId: 'full-time atau freelance.' },
-  { key: 'projects', tone: 'violet' as Tone, href: '/app/projects', en: 'Projects', id: 'Proyek', leadEn: 'Real projects,', leadId: 'Proyek nyata,', boldEn: 'posted by real companies.', boldId: 'dari perusahaan sungguhan.' },
-  { key: 'talents', tone: 'orange' as Tone, href: '/app/talents', en: 'Talents', id: 'Talent', leadEn: 'Discover IT professionals,', leadId: 'Temukan praktisi IT,', boldEn: 'vetted and ready.', boldId: 'terverifikasi dan siap.' },
-  { key: 'learn', tone: 'teal' as Tone, href: '/app/courses', en: 'Learn', id: 'Belajar', leadEn: 'Courses and workshops,', leadId: 'Kursus dan workshop,', boldEn: 'built by practitioners.', boldId: 'dibuat oleh praktisi.' },
-  { key: 'events', tone: 'pink' as Tone, href: '/app/events', en: 'Events', id: 'Event', leadEn: 'Meetups and hackathons,', leadId: 'Meetup dan hackathon,', boldEn: 'happening near you.', boldId: 'di dekatmu.' },
-  { key: 'services', tone: 'amber' as Tone, href: '/app/services', en: 'Services', id: 'Layanan', leadEn: 'Professional IT services,', leadId: 'Layanan IT profesional,', boldEn: 'from trusted agencies.', boldId: 'dari agency terpercaya.' },
-  { key: 'community', tone: 'green' as Tone, href: '/app/directory', en: 'Community', id: 'Komunitas', leadEn: 'Discussions and networking,', leadId: 'Diskusi dan networking,', boldEn: 'all in one place.', boldId: 'dalam satu tempat.' },
-];
-
-const opportunityTabs = ['jobs', 'projects', 'freelance', 'internships'] as const;
-type OpportunityTab = (typeof opportunityTabs)[number];
-
-const opportunities: Record<OpportunityTab, {
-  role: string; company: string; location: string; setup: string;
-  type: string; level: string; stack: string[]; pay: string; posted: string;
-}[]> = {
-  jobs: [
-    { role: 'Senior Fullstack Engineer', company: 'PT Kirana Teknologi', location: 'Jakarta', setup: 'Remote', type: 'Full-time', level: 'Senior', stack: ['React', 'Node.js', 'PostgreSQL', 'AWS'], pay: 'Rp 20–30jt', posted: '2 jam lalu' },
-    { role: 'Backend Engineer (Go)', company: 'Payungi', location: 'Bandung', setup: 'Hybrid', type: 'Full-time', level: 'Mid', stack: ['Go', 'gRPC', 'PostgreSQL'], pay: 'Rp 15–24jt', posted: '5 jam lalu' },
-    { role: 'Data Engineer', company: 'Semesta Analytics', location: 'Surabaya', setup: 'Onsite', type: 'Full-time', level: 'Mid', stack: ['Python', 'Airflow', 'BigQuery'], pay: 'Rp 14–22jt', posted: '1 hari lalu' },
-    { role: 'Product Designer', company: 'Warung Digital', location: 'Yogyakarta', setup: 'Remote', type: 'Full-time', level: 'Mid', stack: ['Figma', 'Design System'], pay: 'Rp 12–18jt', posted: '1 hari lalu' },
-    { role: 'Mobile Engineer (Flutter)', company: 'Sahabat Finansial', location: 'Jakarta', setup: 'Hybrid', type: 'Full-time', level: 'Mid', stack: ['Flutter', 'Dart', 'Firebase'], pay: 'Rp 16–24jt', posted: '3 jam lalu' },
-    { role: 'DevOps Engineer', company: 'Nusantara Cloud', location: 'Bandung', setup: 'Remote', type: 'Full-time', level: 'Senior', stack: ['Kubernetes', 'Terraform', 'AWS'], pay: 'Rp 22–32jt', posted: '7 jam lalu' },
-    { role: 'QA Engineer', company: 'Solusi Data', location: 'Jakarta', setup: 'Onsite', type: 'Full-time', level: 'Mid', stack: ['Playwright', 'CI/CD'], pay: 'Rp 12–18jt', posted: '1 hari lalu' },
-    { role: 'Frontend Engineer', company: 'Ruang Belajar', location: 'Yogyakarta', setup: 'Remote', type: 'Full-time', level: 'Mid', stack: ['React', 'TypeScript', 'Next.js'], pay: 'Rp 14–20jt', posted: '2 hari lalu' },
-  ],
-  projects: [
-    { role: 'Payment Infrastructure Revamp', company: 'Koperasi Nusantara', location: 'Jakarta', setup: 'Remote', type: 'Project', level: 'Senior', stack: ['Go', 'Kafka', 'PostgreSQL'], pay: 'Rp 85–120jt', posted: '6 jam lalu' },
-    { role: 'Company Profile + CMS', company: 'CV Adiwangsa', location: 'Semarang', setup: 'Remote', type: 'Project', level: 'Mid', stack: ['Next.js', 'Sanity'], pay: 'Rp 25–40jt', posted: '1 hari lalu' },
-    { role: 'Dashboard Analitik Retail', company: 'Toko Sinar Jaya', location: 'Medan', setup: 'Hybrid', type: 'Project', level: 'Mid', stack: ['React', 'Metabase'], pay: 'Rp 35–55jt', posted: '2 hari lalu' },
-    { role: 'Aplikasi Mobile Koperasi', company: 'Koperasi Sejahtera', location: 'Malang', setup: 'Remote', type: 'Project', level: 'Mid', stack: ['Flutter', 'Firebase'], pay: 'Rp 30–45jt', posted: '3 hari lalu' },
-    { role: 'Sistem Inventori Gudang', company: 'PT Mitra Logistik', location: 'Surabaya', setup: 'Onsite', type: 'Project', level: 'Senior', stack: ['Laravel', 'MySQL'], pay: 'Rp 40–60jt', posted: '4 hari lalu' },
-    { role: 'Landing Page + SEO', company: 'Kopi Kita', location: 'Bali', setup: 'Remote', type: 'Project', level: 'Junior', stack: ['Next.js', 'Tailwind'], pay: 'Rp 8–15jt', posted: '5 hari lalu' },
-  ],
-  freelance: [
-    { role: 'Flutter Developer', company: 'Bali Trip Co', location: 'Bali', setup: 'Remote', type: 'Freelance', level: 'Mid', stack: ['Flutter', 'Firebase'], pay: 'Rp 9jt / bulan', posted: '3 jam lalu' },
-    { role: 'DevOps Consultant', company: 'PT Anugerah Logistik', location: 'Jakarta', setup: 'Remote', type: 'Freelance', level: 'Senior', stack: ['Kubernetes', 'Terraform'], pay: 'Rp 1,2jt / hari', posted: '8 jam lalu' },
-    { role: 'Technical Writer', company: 'Belajar Koding', location: 'Remote', setup: 'Remote', type: 'Freelance', level: 'Junior', stack: ['Docs', 'Markdown'], pay: 'Rp 350rb / artikel', posted: '1 hari lalu' },
-  ],
-  internships: [
-    { role: 'Frontend Intern', company: 'Ruang Belajar', location: 'Bandung', setup: 'Hybrid', type: 'Internship', level: 'Student', stack: ['React', 'TypeScript'], pay: 'Rp 2–3,5jt', posted: '4 jam lalu' },
-    { role: 'QA Intern', company: 'PT Solusi Data', location: 'Jakarta', setup: 'Onsite', type: 'Internship', level: 'Student', stack: ['Playwright', 'Manual QA'], pay: 'Rp 2jt', posted: '2 hari lalu' },
-  ],
-};
 
 const demoTalents = [
   { id: 'd1', full_name: 'Rizky Pratama', role: 'Senior Backend Engineer', location: 'Jakarta', skills: ['Go', 'PostgreSQL', 'Kubernetes', 'AWS'], years: 8, available: true, avatar_url: px('220453', 200, 200) as string | null },
   { id: 'd2', full_name: 'Sarah Widodo', role: 'Product Designer', location: 'Bandung', skills: ['Figma', 'Design System', 'Research'], years: 6, available: true, avatar_url: px('774909', 200, 200) as string | null },
   { id: 'd3', full_name: 'Aditya Nugroho', role: 'Data Scientist', location: 'Surabaya', skills: ['Python', 'PyTorch', 'BigQuery'], years: 5, available: false, avatar_url: px('1681010', 200, 200) as string | null },
   { id: 'd4', full_name: 'Maya Santoso', role: 'DevOps Engineer', location: 'Yogyakarta', skills: ['Terraform', 'AWS', 'CI/CD'], years: 7, available: true, avatar_url: px('1130626', 200, 200) as string | null },
-];
-
-/* Stock artwork only — the course and event titles on top of it come from
-   the database (useFeedHomeControllers); rows carry no cover image yet. */
-const courseThumbs = [px('270404', 240, 160), px('1966452', 240, 160), px('8386440', 240, 160), px('1181244', 240, 160), px('60504', 240, 160)];
-
-const eventThumbs = [px('7643736', 320, 200), px('17724731', 320, 200), px('9301872', 320, 200), px('8761524', 320, 200), px('8438922', 320, 200), px('1181677', 320, 200)];
-
-interface HomeCourse { id: string; title: string; thumb: string }
-interface HomeEvent { id: string; title: string; day: string; thumb: string }
-
-const serviceCategories = [
-  'Software Development', 'UI/UX Design', 'AI Development', 'Cloud & DevOps',
-  'Cybersecurity', 'Data Engineering', 'Digital Product Development', 'IT Consulting',
 ];
 
 const liveActivityLabels = [
@@ -185,173 +121,6 @@ function SectionHead({ eyebrow, title, desc, href, cta }: {
       )}
     </div>
   );
-}
-
-function Meta({ children }: { children: React.ReactNode }) {
-  return <span className="text-xs text-muted-foreground">{children}</span>;
-}
-
-function Chip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="wash-tag shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium leading-4">
-      {children}
-    </span>
-  );
-}
-
-/* Ecosystem card footer — a live preview of that section's real data, sized
-   to consume all leftover card height (flex-1) so nothing sits empty.
-   Talents keeps its auto-scrolling marquee; the rest are user-swipeable
-   (overflow-x-auto), edges softly faded, scrollbar hidden either way.
-   `flip` bleeds the strip to the card's top edge instead of its bottom,
-   for cards whose header renders below the preview. */
-const chunk = <T,>(arr: T[], size: number) =>
-  Array.from({ length: Math.ceil(arr.length / size) }, (_, i) => arr.slice(i * size, i * size + size));
-
-function EcosystemPreview({ ekey, flip, courses, events }: { ekey: string; flip: boolean; courses: HomeCourse[]; events: HomeEvent[] }) {
-
-  if (ekey === 'talents') {
-    return (
-      <div className={`flex-1 min-h-0 marquee-fade -mx-5 overflow-hidden ${flip ? '-mt-5' : '-mb-5'}`}>
-        <div className={`animate-marquee flex h-full w-max gap-2.5 px-5 ${flip ? 'pb-3 pt-5' : 'pb-5 pt-4'}`}>
-          {[...demoTalents, ...demoTalents].map((tal, idx) => (
-            <img
-              key={`${tal.id}-${idx}`}
-              src={tal.avatar_url ?? ''}
-              alt=""
-              loading="lazy"
-              className="h-full w-32 shrink-0 rounded-lg border-2 border-white/25 object-cover"
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (ekey === 'jobs') {
-    const half = Math.ceil(opportunities.jobs.length / 2);
-    const rowA = opportunities.jobs.slice(0, half);
-    const rowB = opportunities.jobs.slice(half);
-    const card = (j: (typeof opportunities.jobs)[number], idx: number) => (
-      <div key={`${j.role}-${idx}`} className="flex h-full w-48 shrink-0 flex-col justify-center rounded-lg wash-tint p-3.5">
-        <p className="truncate text-sm font-medium">{j.role}</p>
-        <p className="mt-1 truncate text-xs text-muted-foreground">{j.company} · {j.location}</p>
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {j.stack.slice(0, 2).map((s) => <Chip key={s}>{s}</Chip>)}
-        </div>
-        <p className="wash-ink mt-2.5 truncate text-sm font-semibold">{j.pay}</p>
-      </div>
-    );
-    return (
-      <div className={`flex flex-1 min-h-0 flex-col gap-2.5 marquee-fade -mx-5 overflow-hidden ${flip ? '-mt-5' : '-mb-5'}`}>
-        <div className={`min-h-0 flex-1 overflow-hidden ${flip ? 'pt-5' : 'pt-4'}`}>
-          <div className="animate-marquee flex h-full w-max gap-2.5 px-5">
-            {[...rowA, ...rowA].map((item, idx) => card(item, idx))}
-          </div>
-        </div>
-        <div className={`min-h-0 flex-1 overflow-hidden ${flip ? 'pb-3' : 'pb-5'}`}>
-          <div className="animate-marquee-reverse flex h-full w-max gap-2.5 px-5">
-            {[...rowB, ...rowB].map((item, idx) => card(item, idx))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (ekey === 'projects') {
-    const half = Math.ceil(opportunities.projects.length / 2);
-    const rowA = opportunities.projects.slice(0, half);
-    const rowB = opportunities.projects.slice(half);
-    const card = (p: (typeof opportunities.projects)[number], idx: number) => (
-      <div key={`${p.role}-${idx}`} className="flex h-full w-40 shrink-0 flex-col justify-center rounded-lg wash-tint p-3.5">
-        <p className="truncate text-sm font-medium">{p.role}</p>
-        <p className="mt-1 truncate text-xs text-muted-foreground">{p.company}</p>
-        <p className="wash-ink mt-2.5 truncate text-xs font-semibold">{p.pay}</p>
-      </div>
-    );
-    return (
-      <div className={`flex flex-1 min-h-0 flex-col gap-2.5 marquee-fade -mx-5 overflow-hidden ${flip ? '-mt-5' : '-mb-5'}`}>
-        <div className={`min-h-0 flex-1 overflow-hidden ${flip ? 'pt-5' : 'pt-4'}`}>
-          <div className="animate-marquee flex h-full w-max gap-2.5 px-5">
-            {[...rowA, ...rowA].map((item, idx) => card(item, idx))}
-          </div>
-        </div>
-        <div className={`min-h-0 flex-1 overflow-hidden ${flip ? 'pb-3' : 'pb-5'}`}>
-          <div className="animate-marquee-reverse flex h-full w-max gap-2.5 px-5">
-            {[...rowB, ...rowB].map((item, idx) => card(item, idx))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (ekey === 'learn') {
-    return (
-      <div className={`flex-1 min-h-0 marquee-fade -mx-5 overflow-hidden ${flip ? '-mt-5' : '-mb-5'}`}>
-        <div className={`animate-marquee flex h-full w-max gap-2.5 px-5 ${flip ? 'pb-3 pt-5' : 'pb-5 pt-4'}`}>
-          {[...courses, ...courses].map((c, idx) => (
-            <div key={`${c.id}-${idx}`} className="relative h-full w-40 shrink-0 overflow-hidden rounded-lg border-2 border-white/25">
-              <img src={c.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-              <p className="absolute inset-x-0 bottom-0 line-clamp-2 p-3 text-xs font-medium leading-snug text-white">{c.title}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (ekey === 'events') {
-    return (
-      <div className={`flex-1 min-h-0 marquee-fade -mx-5 overflow-hidden ${flip ? '-mt-5' : '-mb-5'}`}>
-        <div className={`animate-marquee flex h-full w-max gap-2.5 px-5 ${flip ? 'pb-3 pt-5' : 'pb-5 pt-4'}`}>
-          {[...events, ...events].map((ev, idx) => (
-            <div key={`${ev.id}-${idx}`} className="relative h-full w-40 shrink-0 overflow-hidden rounded-lg border-2 border-white/25">
-              <img src={ev.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-              <div className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 py-0.5 leading-none text-neutral-900">
-                <span className="tnum block text-xs font-semibold">{ev.day}</span>
-              </div>
-              <p className="absolute inset-x-0 bottom-0 line-clamp-2 p-3 text-xs font-medium leading-snug text-white">{ev.title}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (ekey === 'services') {
-    return (
-      <div className="mt-4 flex flex-1 min-h-0 flex-wrap content-start gap-2.5">
-        {serviceCategories.map((c) => (
-          <span
-            key={c}
-            className="wash-chip flex h-fit shrink-0 items-center rounded-full px-4 py-2.5 text-xs font-semibold"
-          >
-            {c}
-          </span>
-        ))}
-      </div>
-    );
-  }
-
-  if (ekey === 'community') {
-    const topics = ['Discussions', 'Knowledge Sharing', 'Networking', 'Collaboration', 'Mentoring', 'Career Advice'];
-    return (
-      <div className="mt-4 flex flex-1 min-h-0 flex-wrap content-start gap-2.5">
-        {topics.map((c) => (
-          <span
-            key={c}
-            className="wash-chip flex h-fit shrink-0 items-center rounded-full px-4 py-2.5 text-xs font-semibold"
-          >
-            {c}
-          </span>
-        ))}
-      </div>
-    );
-  }
-
-  return null;
 }
 
 /* Agency card body — a small, believable artefact of each service's output
@@ -641,6 +410,9 @@ type MarqueeCard = { key: string; photo: string; text: string | null; quote: boo
 /** Enough cards for one marquee half to outrun the viewport. */
 const MARQUEE_MIN_CARDS = 6;
 
+/** How long one card takes to scroll past. Higher is slower. */
+const MARQUEE_SECONDS_PER_CARD = 15;
+
 function TestimonialMarquee() {
   const { t } = useLang();
   const { fetchTalents } = useTalentsControllers();
@@ -670,7 +442,11 @@ function TestimonialMarquee() {
 
   return (
     <div className="marquee-fade -mx-4 overflow-hidden sm:-mx-6 lg:-mx-8">
-      <div className="animate-marquee flex w-max gap-5 px-4 sm:gap-6 sm:px-6 lg:px-8">
+      {/* Seconds per card, so the speed is the same with 6 cards or 20. 15 s is half the old pace (45 s for 6 cards). */}
+      <div
+        className="animate-marquee flex w-max gap-5 px-4 sm:gap-6 sm:px-6 lg:px-8"
+        style={{ animationDuration: `${half.length * MARQUEE_SECONDS_PER_CARD}s` }}
+      >
         {[...half, ...half].map((q, idx) => (
           <figure
             key={`${q.key}-${idx}`}
@@ -708,36 +484,10 @@ function TestimonialMarquee() {
 export default function HomePage() {
   const { t } = useLang();
   const { user } = useAuth();
-  const { fetchFeedHome, fetchFeedCourses, fetchFeedEvents } = useFeedHomeControllers();
-  const { verbs, fallbackActors, area, getRelativeTime } = useFeedLabels();
-
-  /* Real rows only (TC-10-05/07). Stock artwork is just the backdrop. */
-  const homeCourses: HomeCourse[] = (fetchFeedCourses.data ?? []).map((c, i) => ({
-    id: c.id,
-    title: c.title,
-    thumb: courseThumbs[i % courseThumbs.length],
-  }));
-  const homeEvents: HomeEvent[] = (fetchFeedEvents.data ?? []).map((ev, i) => ({
-    id: ev.id,
-    title: ev.title,
-    day: String(new Date(ev.event_date).getDate()).padStart(2, '0'),
-    thumb: eventThumbs[i % eventThumbs.length],
-  }));
-  const areaTone: Record<string, Tone> = { jobs: 'blue', projects: 'violet', builds: 'green', events: 'pink' };
-  const activityFeed = (fetchFeedHome.data ?? []).map((item) => ({
-    id: item.id,
-    href: item.href,
-    avatar: item.avatarUrl,
-    who: item.actor ?? fallbackActors[item.kind],
-    tone: areaTone[area[item.kind]] ?? 'blue',
-    verb: verbs[item.kind],
-    what: item.title,
-    time: getRelativeTime(item.created_at),
-  }));
   // null until counted — so a loading page never flashes a row of zeros.
   const [live, setLive] = useState<number[] | null>(null);
   // Zeros read as "nobody is here"; only surface the counters once real
-  // activity exists, otherwise the demo feed carries the section alone.
+  // activity exists, otherwise the list below says the platform is quiet.
   const showLiveStats = !!live && live.some((n) => n > 0);
 
   // mailto: silently does nothing without a desktop mail client — copying
@@ -875,31 +625,7 @@ export default function HomePage() {
               desc={t('Connected areas, one account. Start anywhere.', 'Area yang saling terhubung, satu akun. Mulai dari mana saja.')}
             />
 
-            <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto pb-1 sm:grid sm:snap-none sm:overflow-visible sm:pb-0 sm:grid-cols-2 lg:grid-cols-6">
-              {ecosystem.map((e, i) => {
-                const lead = i < 1;
-                const flip = !lead && i % 2 === 0;
-                const span = `w-[85vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink sm:snap-align-none ${lead ? 'sm:col-span-2 lg:col-span-6' : 'lg:col-span-2'}`;
-                const tone = tones[e.tone];
-                const header = (
-                  <div className={flip ? 'mt-4' : ''}>
-                    <p className={`font-display leading-snug tracking-tight ${lead ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'}`}>
-                      <span className="font-normal text-muted-foreground">{t(e.leadEn, e.leadId)} </span>
-                      <span className="font-bold text-foreground">{t(e.boldEn, e.boldId)}</span>
-                    </p>
-                  </div>
-                );
-                const preview = <EcosystemPreview ekey={e.key} flip={flip} courses={homeCourses} events={homeEvents} />;
-                const inner = (
-                  <div className={`group flex h-full flex-col overflow-hidden rounded-xl transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover wash-neutral ${lead ? 'min-h-[320px] p-6' : 'min-h-[380px] p-5'}`}>
-                    {flip ? <>{preview}{header}</> : <>{header}{preview}</>}
-                  </div>
-                );
-                return e.href
-                  ? <Link key={e.key} href={e.href} className={span}>{inner}</Link>
-                  : <div key={e.key} className={span}>{inner}</div>;
-              })}
-            </div>
+            <LandingEcosystem />
           </div>
         </section>
 
@@ -997,71 +723,23 @@ export default function HomePage() {
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <SectionHead
               eyebrow={t('Live activity', 'Aktivitas terkini')}
-              title={t('Happening on MasmasIT right now', 'Yang sedang terjadi di MasmasIT')}
-              desc={t('Jobs, projects, builds and events — as they happen.', 'Lowongan, proyek, build, dan event — saat itu juga.')}
+              title={t('Happening on MasmasIT lately', 'Yang baru terjadi di MasmasIT')}
+              desc={t('Jobs, projects, courses, events and builds, newest first.', 'Lowongan, proyek, kursus, event, dan karya, yang terbaru di atas.')}
               href="/app/feed"
               cta={t('See all activity', 'Lihat semua aktivitas')}
             />
 
-            <div className="wash-neutral flex flex-col overflow-hidden rounded-xl">
-              <div className="flex items-center justify-between gap-3 border-b border-foreground/10 px-5 py-3.5">
-                <span className="flex items-center gap-2 eyebrow text-muted-foreground">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inset-0 animate-ping rounded-full bg-eco-green/60" />
-                    <span className="relative h-2 w-2 rounded-full bg-eco-green" />
-                  </span>
-                  Live
-                </span>
-                <span className="text-xs text-muted-foreground">{t('Updated in real time', 'Diperbarui real time')}</span>
+            {showLiveStats && live && (
+              <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+                {liveActivityLabels.map((a, i) => (
+                  <div key={a.en} className="bg-card px-5 py-4">
+                    <p className="tnum font-display text-2xl font-semibold">{live[i].toLocaleString('id-ID')}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{t(a.en, a.id)}</p>
+                  </div>
+                ))}
               </div>
-
-              {showLiveStats && live && (
-                <div className="grid grid-cols-2 gap-px border-b border-foreground/10 bg-foreground/10 sm:grid-cols-4">
-                  {liveActivityLabels.map((a, i) => (
-                    <div key={a.en} className="bg-white px-5 py-4">
-                      <p className="tnum font-display text-2xl font-semibold">{live[i].toLocaleString('id-ID')}</p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{t(a.en, a.id)}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {activityFeed.length === 0 ? (
-                <div className="flex h-[340px] flex-col items-center justify-center gap-2 px-6 text-center sm:h-[380px]">
-                  <p className="text-sm font-medium">
-                    {fetchFeedHome.isPending ? t('Loading activity…', 'Memuat aktivitas…') : t('Quiet for the moment.', 'Sedang sepi untuk saat ini.')}
-                  </p>
-                  {!fetchFeedHome.isPending && (
-                    <p className="text-xs text-muted-foreground">
-                      {t('New jobs, projects, builds and events show up here as they are posted.', 'Lowongan, proyek, build, dan event baru muncul di sini begitu diposting.')}
-                    </p>
-                  )}
-                </div>
-              ) : (
-              <div className="group marquee-fade-y relative h-[340px] overflow-hidden sm:h-[380px]">
-                <ul className="animate-marquee-y group-hover:[animation-play-state:paused]">
-                  {[...activityFeed, ...activityFeed].map((a, idx) => (
-                    <li key={`${a.id}-${idx}`} aria-hidden={idx >= activityFeed.length} className="border-b border-foreground/10">
-                      <Link href={a.href} tabIndex={idx >= activityFeed.length ? -1 : undefined} className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-foreground/[0.04]">
-                        {a.avatar ? (
-                          <img src={a.avatar} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full border-2 border-white object-cover" />
-                        ) : (
-                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold ${tones[a.tone].text}`}>
-                            {initials(a.who)}
-                          </span>
-                        )}
-                        <p className="min-w-0 flex-1 text-sm leading-snug text-muted-foreground">
-                          <span className="font-medium text-foreground">{a.who}</span> {a.verb}{' '}
-                          <span className="font-medium text-foreground">{a.what}</span>
-                        </p>
-                        <span className="tnum shrink-0 text-xs text-muted-foreground">{a.time}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              )}
-            </div>
+            )}
+            <LandingActivity />
           </div>
         </section>
 
