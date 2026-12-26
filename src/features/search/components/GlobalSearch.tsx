@@ -14,7 +14,7 @@ import { SearchTypeBadge } from '@/features/search/components/SearchTypeBadge';
 
 type SearchResult = DataSearch;
 
-export function GlobalSearch() {
+export function GlobalSearch({ bar = false }: { bar?: boolean } = {}) {
   const { user } = useAuth();
   const { t } = useLang();
   const router = useRouter();
@@ -53,13 +53,25 @@ export function GlobalSearch() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        aria-label={t('Search', 'Cari')}
-        className="flex h-10 w-10 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <Search className="h-5 w-5" />
-      </button>
+      {bar ? (
+        <button
+          onClick={() => setOpen(true)}
+          aria-label={t('Search', 'Cari')}
+          className="flex h-9 w-72 items-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted"
+        >
+          <Search className="h-4 w-4" />
+          <span className="flex-1 truncate text-left">{t('Search', 'Cari')}</span>
+          <kbd className="hidden rounded border border-border px-1.5 text-[10px] lg:block">Ctrl K</kbd>
+        </button>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          aria-label={t('Search', 'Cari')}
+          className="flex h-10 w-10 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Search className="h-5 w-5" />
+        </button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-xl p-0 gap-0 overflow-hidden">

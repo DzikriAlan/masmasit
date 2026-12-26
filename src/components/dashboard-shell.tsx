@@ -53,7 +53,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import mmitLogo from '@/shared/images/mmit-transparent.png';
 
-type NavItem = {
+export type NavItem = {
   href: string;
   labelEn: string;
   labelId: string;
@@ -63,14 +63,14 @@ type NavItem = {
   companyOnly?: boolean;
 };
 
-type NavGroup = {
+export type NavGroup = {
   key: string;
   labelEn: string;
   labelId: string;
   items: NavItem[];
 };
 
-const SECTIONS: NavGroup[] = [
+export const SECTIONS: NavGroup[] = [
   {
     key: 'main',
     labelEn: 'Main',
