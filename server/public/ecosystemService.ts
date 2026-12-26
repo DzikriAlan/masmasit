@@ -27,7 +27,7 @@ export interface EcosystemSnapshot {
 }
 
 const LATEST = 3;
-const ACTIVITY_LIMIT = 8;
+const ACTIVITY_LIMIT = 12;
 
 export const getEcosystemSnapshot = async (): Promise<EcosystemSnapshot> => {
   const db = getServiceSupabase();

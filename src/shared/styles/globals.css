@@ -587,6 +587,30 @@
 .animate-marquee-y { animation: marquee-y 40s linear infinite; }
 .animate-pulse-soft { animation: pulse-dot 2.4s ease-in-out infinite; }
 
+/* Ecosystem illustrations (landing). Transform and opacity only, so they stay
+   cheap; the reduced-motion rule above flattens all of them. */
+@keyframes eco-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes eco-float-2 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@keyframes eco-drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(10px); } }
+@keyframes eco-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes eco-ping { 0% { transform: scale(1); opacity: 0.55; } 80%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes eco-grow { 0% { transform: scaleX(0.35); } 55%, 100% { transform: scaleX(1); } }
+@keyframes eco-dots { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@keyframes eco-ring { 0% { stroke-dashoffset: 100; } 60%, 100% { stroke-dashoffset: 28; } }
+@keyframes eco-move { 0%, 20% { transform: translateX(0); } 50%, 80% { transform: translateX(calc(100% + 6px)); } 100% { transform: translateX(0); } }
+@keyframes eco-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+.eco-float { animation: eco-float 5s ease-in-out infinite; }
+.eco-float-2 { animation: eco-float-2 6s ease-in-out infinite; }
+.eco-drift { animation: eco-drift 7s ease-in-out infinite; }
+.eco-pop { animation: eco-pop 3.2s ease-in-out infinite; }
+.eco-ping { animation: eco-ping 2.4s ease-out infinite; }
+.eco-grow { transform-origin: left center; animation: eco-grow 4.5s ease-in-out infinite; }
+.eco-dot { animation: eco-dots 1.4s ease-in-out infinite; }
+.eco-ring { stroke-dasharray: 100; animation: eco-ring 5s ease-in-out infinite; }
+.eco-move { animation: eco-move 6s ease-in-out infinite; }
+.eco-rise { animation: eco-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+
 /* Legacy animation hooks — no-ops so old markup stays calm. */
 .animate-float,
 .animate-gradient,

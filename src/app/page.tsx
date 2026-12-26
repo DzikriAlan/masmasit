@@ -618,13 +618,7 @@ export default function HomePage() {
 
         {/* 2 ── EXPLORE THE ECOSYSTEM -------------------------------------- */}
         <section className="render-lazy relative overflow-hidden bg-background">
-          <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <SectionHead
-              eyebrow={t('Ecosystem', 'Ekosistem')}
-              title={t('Everything an Indonesian IT professional needs', 'Semua yang dibutuhkan praktisi IT Indonesia')}
-              desc={t('Connected areas, one account. Start anywhere.', 'Area yang saling terhubung, satu akun. Mulai dari mana saja.')}
-            />
-
+          <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
             <LandingEcosystem />
           </div>
         </section>

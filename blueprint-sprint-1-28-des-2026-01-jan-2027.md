@@ -36,8 +36,10 @@ Temuan belum diuji di database produksi.
 | K15 | Fitur 7: Aktivitas terkini memakai pengelompokan dan warna area yang sama dengan Ekosistem, sumbernya ditambah kursus dan diskusi, dan tampil sebagai daftar terbaru yang statis, bukan marquee vertikal. |
 | K16 | Fitur 7: tulisan "Diperbarui real time" diganti sesuai kenyataan. Data feed sekarang hanya diambil saat halaman dimuat. |
 | K17 | Fitur 8: kecepatan scroll Stories dibuat sepertiga lebih lambat dari awal (10 detik per kartu, awalnya 7,5) dan tetap sama berapa pun jumlah kartunya. |
+| K18 | Fitur 6 (revisi setelah ditinjau Dzik): Ekosistem berupa bento bergaya blayer.id. Kartu bergaris tipis, kanvas titik dengan cahaya lembut, gambar mini-UI pucat yang bergerak pelan, lalu ikon, judul, dan satu kalimat. Satu warna aksen (primary MasmasIT). Jumlah muncul hanya bila di atas nol. Isi gambar bukan data. |
+| K19 | Fitur 4 (beranda): Dasbor member jadi tiga kolom ala jaringan profesional tetapi dengan gaya sendiri. Kiri profil dan pintasan, tengah aktivitas bergabung dengan penyaring, kanan lowongan, event, dan karya yang relevan. Ringkasan angka dan grafik lama dipindah ke bawah. |
 
-Keputusan K12 sampai K17 adalah hasil eksplorasi tim dari tiga sumber (community platform, data MasmasIT, tipe user) dan menunggu persetujuan Dzik.
+Keputusan K12 sampai K19 adalah hasil eksplorasi tim dari tiga sumber (community platform, data MasmasIT, tipe user) dan menunggu persetujuan Dzik.
 
 ## Real case tambahan
 
@@ -235,7 +237,7 @@ Rollback: setiap migration disertai SQL pembalik. E9 tidak bisa dibalik setelah 
 | Q19 | U12, RC7 | agent-browser | Ekosistem tampil rapi di 1440 px dan 390 px, area kosong punya kalimat sendiri, dan tidak ada data contoh yang tampil sebagai data nyata. |
 | Q20 | K13 | agent-browser | Di HP terlemah dan aplikasi iOS (WhatsApp atau Instagram), halaman tidak setengah kosong dan tidak patah-patah. |
 | Q21 | U13, K16 | agent-browser | Aktivitas terkini menampilkan 5 jenis sumber bila ada, kosong menampilkan kalimat sendiri, dan tidak ada tulisan "real time" yang tidak benar. |
-| Q22 | U14, K17 | agent-browser | Kecepatan Stories kira-kira setengah dari sebelumnya dan tetap sama dengan 6 maupun 20 kartu. Dengan reduced motion tetap terbaca. |
+| Q22 | U14, K17 | agent-browser | Kecepatan Stories kira-kira sepertiga lebih lambat dari awal dan tetap sama dengan 6 maupun 20 kartu. Dengan reduced motion tetap terbaca. |
 
 Contoh perilaku Q1 sampai Q22 disepakati sebelum E dikerjakan. Pekerjaan selesai bila semua E jadi, semua Q hijau dengan output asli, dan Dzik menyetujui rilis.
 
@@ -252,9 +254,9 @@ Semua E1 sampai E19 sudah dikerjakan di kode dan lolos `tsc`, `next build`, dan 
 - E12: panduan fitur berupa kartu di Dasbor member (bukan popup), bisa ditutup, tersimpan per perangkat.
 - E13: akun regional admin untuk PIC dibuat nanti. Fitur "lapor hasil meetup" belum dibangun karena bentuknya belum ditentukan.
 - E14: Spotlight memuat ulang urutannya tiap 15 detik selama halaman terbuka (polling, bukan langganan data langsung).
-- E15: Dasbor member sekarang berisi profil, aktivitas terbaru, dan peluang di bagian atas.
+- E15 (direvisi): Dasbor member jadi tiga kolom (`HomeFeed`): profil dan pintasan di kiri, aktivitas dengan penyaring di tengah, lowongan, event, dan karya di kanan. Ringkasan angka dan grafik lama ada di bawahnya.
 - E16: impor dan ekspor CSV dan Excel loker sudah ada. Cakupan untuk admin belum diperiksa.
-- E17 dan E18: halaman utama memakai endpoint publik `/api/v1/public/ecosystem` (jumlah dan beberapa judul terbaru, di-cache 60 detik). Data contoh dan marquee per kartu dihapus.
+- E17 dan E18 (direvisi): Ekosistem jadi bento bergaya blayer.id dengan satu warna aksen primary. Halaman utama memakai endpoint publik `/api/v1/public/ecosystem` (jumlah dan beberapa judul terbaru, di-cache 60 detik). Data contoh dan marquee per kartu dihapus.
 - E19: durasi marquee Stories 10 detik per kartu.
 - Env Vercel `TELEGRAM_ADMIN_IDS` (E4) tidak bisa diubah dari kode. Hanya Mas Tri dan Dzik yang boleh ada di sana.
 - Syarat baca materi (S2) juga memakai saklar `app_settings.lms_fee_active`: bila mati, semua modul terbaca.
