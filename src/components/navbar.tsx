@@ -349,7 +349,10 @@ export function Navbar() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href="/app/dashboard">{t('Dashboard', 'Dashboard')}</Link>
+                    <Link href="/app/dashboard">{t('Home', 'Beranda')}</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/app/settings">{t('Settings', 'Pengaturan')}</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/app/profile">{t('Profile', 'Profil')}</Link>

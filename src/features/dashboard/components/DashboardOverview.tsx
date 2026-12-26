@@ -62,7 +62,7 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
   );
 }
 
-export default function DashboardOverview() {
+export default function DashboardOverview({ view = 'home' }: { view?: 'home' | 'settings' }) {
   const { user, profile, roles, loading, isEmailVerified, resendVerification } = useAuth();
   const { t } = useLang();
   const router = useRouter();
@@ -116,6 +116,15 @@ export default function DashboardOverview() {
     { label: t('Event RSVPs', 'RSVP Event'), value: stats.rsvps, icon: Calendar, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
   ];
 
+  const roleShortcuts = [
+    { show: isAdmin, href: '/app/admin', icon: ShieldCheck, label: t('Admin panel', 'Panel admin') },
+    { show: isCoach, href: '/app/coach', icon: GraduationCap, label: t('Coach dashboard', 'Dashboard coach') },
+    { show: isTalent, href: '/app/activity?tab=bookings', icon: Star, label: t('Talent bookings', 'Booking talent') },
+    { show: roles.includes('company'), href: '/app/jobs/applicants', icon: Briefcase, label: t('Job applicants', 'Pelamar lowongan') },
+    { show: roles.includes('agency_owner'), href: '/app/agency/manage', icon: Building2, label: t('Manage agency', 'Kelola agency') },
+    { show: roles.includes('client'), href: '/app/activity?tab=requests', icon: ClipboardList, label: t('My requests', 'Permintaan saya') },
+  ];
+
   return (
     <AppShell>
       <div className="page-container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -147,9 +156,21 @@ export default function DashboardOverview() {
           </div>
         )}
 
-        {/* Member home: profile and shortcuts, the stream, what to act on */}
-        <div className="mb-14">
+        {view === 'home' ? (
           <HomeFeed stats={stats} />
+        ) : (
+          <>
+        <h1 className="mb-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t('Settings', 'Pengaturan')}</h1>
+        <p className="mb-6 text-sm text-muted-foreground">{t('Your account tools, role panels and activity summary.', 'Alat akun, panel peran, dan ringkasan aktivitasmu.')}</p>
+
+        <div className="mb-8 flex flex-wrap gap-2">
+          {[...roleShortcuts, { show: true, href: '/app/profile', icon: Settings, label: t('Edit profile', 'Ubah profil') }, { show: true, href: '/app/activity', icon: Activity, label: t('My activity', 'Aktivitas saya') }, { show: true, href: '/app/case-studies', icon: FileText, label: t('Case studies', 'Studi kasus') }]
+            .filter((l) => l.show)
+            .map((l) => (
+              <Link key={l.href} href={l.href}>
+                <Button variant="outline" className="gap-2"><l.icon className="h-4 w-4" /> {l.label}</Button>
+              </Link>
+            ))}
         </div>
 
         <h2 className="mb-4 font-display text-xl font-semibold tracking-tight">{t('Your activity summary', 'Ringkasan aktivitasmu')}</h2>
@@ -487,6 +508,8 @@ export default function DashboardOverview() {
           </Card>
         </div>
 
+          </>
+        )}
       </div>
     </AppShell>
   );

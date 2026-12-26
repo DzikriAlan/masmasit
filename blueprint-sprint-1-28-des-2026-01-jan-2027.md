@@ -37,7 +37,7 @@ Temuan belum diuji di database produksi.
 | K16 | Fitur 7: tulisan "Diperbarui real time" diganti sesuai kenyataan. Data feed sekarang hanya diambil saat halaman dimuat. |
 | K17 | Fitur 8: kecepatan scroll Stories sedikit lebih lambat dari awal (8 detik per kartu, awalnya 7,5) dan tetap sama berapa pun jumlah kartunya. |
 | K18 | Fitur 6 (revisi setelah ditinjau Dzik): Ekosistem berupa bento bergaya blayer.id. Kartu bergaris tipis, kanvas titik dengan cahaya lembut, gambar mini-UI pucat yang bergerak pelan, lalu ikon, judul, dan satu kalimat. Satu warna aksen (primary MasmasIT). Jumlah muncul hanya bila di atas nol. Isi gambar bukan data. Ada kilatan lembut yang menyapu dan bintang kecil yang berkedip. Kartu Diskusi & member satu kolom di tengah. Foto di gambar adalah foto member asli. |
-| K19 | Fitur 4 (beranda): Dasbor member mengikuti susunan LinkedIn penuh, dengan warna primary MasmasIT. Kiri kartu profil (sampul, foto, nama, ringkasan, angka, kelengkapan), pintasan, dan "Temukan lebih banyak". Tengah kotak "Mulai postingan", baris urutan, dan postingan (penulis, waktu, isi, jumlah suka, Suka, Komentar, Bagikan, Kirim). Kanan "Kabar MasmasIT", "Tambahkan ke berandamu" (talent asli), lowongan, event, dan tautan kaki. Ringkasan angka dan grafik lama dipindah ke bawah. |
+| K19 | Fitur 4 (beranda, direvisi): Beranda member untuk jaringan kerja, dengan susunan sendiri, bukan salinan situs lain. Bilah kartu member di atas, kolom kiri untuk memilih jenis postingan (jumlah hanya bila di atas nol), umpan di tengah (penulis, ringkasan, Suka berbentuk love, Bagikan), dan papan "Terbuka untuk diikuti" serta talent baru di kanan. Tanpa Stories atau avatar besar. Di HP kolom kiri jadi baris chip dan papan pindah ke bawah. Alat admin dan peran, serta ringkasan angka dan grafik, pindah ke halaman Pengaturan (`/app/settings`). Isi hanya dari data nyata, blok kosong disembunyikan. |
 
 Keputusan K12 sampai K19 adalah hasil eksplorasi tim dari tiga sumber (community platform, data MasmasIT, tipe user) dan menunggu persetujuan Dzik.
 
@@ -254,7 +254,7 @@ Semua E1 sampai E19 sudah dikerjakan di kode dan lolos `tsc`, `next build`, dan 
 - E12: panduan fitur berupa kartu di Dasbor member (bukan popup), bisa ditutup, tersimpan per perangkat.
 - E13: akun regional admin untuk PIC dibuat nanti. Fitur "lapor hasil meetup" belum dibangun karena bentuknya belum ditentukan.
 - E14: Spotlight memuat ulang urutannya tiap 15 detik selama halaman terbuka (polling, bukan langganan data langsung).
-- E15 (direvisi): Dasbor member jadi tiga kolom (`HomeFeed`): profil dan pintasan di kiri, aktivitas dengan penyaring di tengah, lowongan, event, dan karya di kanan. Ringkasan angka dan grafik lama ada di bawahnya.
+- E15 (direvisi): Beranda member (`HomeFeed`) berisi bilah kartu member, kolom kiri penyaring, umpan, dan papan kanan. Halaman Pengaturan baru (`/app/settings`, menu pengguna) menampung panel peran dan ringkasan aktivitas.
 - E16: impor dan ekspor CSV dan Excel loker sudah ada. Cakupan untuk admin belum diperiksa.
 - E17 dan E18 (direvisi): Ekosistem jadi bento bergaya blayer.id dengan satu warna aksen primary. Halaman utama memakai endpoint publik `/api/v1/public/ecosystem` (jumlah dan beberapa judul terbaru, di-cache 60 detik). Data contoh dan marquee per kartu dihapus.
 - E19: durasi marquee Stories 8 detik per kartu.

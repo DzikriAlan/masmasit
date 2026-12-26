@@ -3,16 +3,14 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  Activity, Briefcase, Building2, Calendar, ClipboardList, Code2, FileText, Globe2, GraduationCap, Link2,
-  MessageCircle, MessageSquare, Send, Settings, ShieldCheck, Star, ThumbsUp, Trophy, Users, type LucideIcon,
+  Activity, ArrowUpRight, Briefcase, Building2, Calendar, Code2, GraduationCap, Heart, LayoutGrid, Link2,
+  MessageCircle, MessageSquare, Plus, Trophy, Users, type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useAuth } from '@/components/auth-provider';
 import { useLang } from '@/components/language-provider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import FeatureGuideCard from '@/features/onboarding/components/FeatureGuideCard';
 import { useFeedLabels } from '@/features/feed/components/FeedItem';
 import { AREA_LABEL } from '@/features/feed/components/LandingEcosystem';
@@ -20,26 +18,28 @@ import { useEcosystemController } from '@/features/feed/controllers/feedControll
 import type { DataEcosystemActivity, DataEcosystemArea, DataEcosystemItem } from '@/features/feed/types/feedTypes';
 import { useSpotlightControllers } from '@/features/spotlight/controllers/spotlightControllers';
 
-/* Member home, built on the same plan as LinkedIn's home so it is familiar at
-   once: profile card and shortcuts on the left; "start a post", a sort line and
-   posts (author, text, reactions, Like / Comment / Share / Send) in the middle;
-   news, people to follow, jobs and footer links on the right. The look stays
-   this site's own (hairline cards, primary colour) and the content is the
-   platform's: jobs, projects, courses, events, builds and discussions. */
+/* Member home of a work network. Its own plan, not a copy of another site's:
+   your member card runs across the top; below it a narrow column to move
+   between kinds of posts, the feed in the middle, and a board of what is open to
+   join on the right. Posts are about work (jobs, projects, courses, events,
+   builds, discussions) and come from the platform's real data. Blocks with
+   nothing real in them are hidden, numbers show only above zero. Admin and role
+   tools live in Settings. */
 
 const AREA_ICON: Record<DataEcosystemArea, LucideIcon> = {
   jobs: Briefcase, projects: Code2, talents: Users, services: Building2, learn: GraduationCap,
   events: Calendar, spotlight: Trophy, discussions: MessageSquare, members: Users,
 };
 
-const FILTERS: { key: 'all' | DataEcosystemArea; en: string; id: string }[] = [
-  { key: 'all', en: 'All', id: 'Semua' },
-  { key: 'jobs', en: 'Jobs', id: 'Lowongan' },
-  { key: 'projects', en: 'Projects', id: 'Proyek' },
-  { key: 'learn', en: 'Courses', id: 'Kursus' },
-  { key: 'events', en: 'Events', id: 'Event' },
-  { key: 'spotlight', en: 'Builds', id: 'Karya' },
-  { key: 'discussions', en: 'Discussions', id: 'Diskusi' },
+type Filter = 'all' | 'jobs' | 'projects' | 'learn' | 'events' | 'spotlight' | 'discussions';
+const FILTERS: { key: Filter; en: string; id: string; icon: LucideIcon }[] = [
+  { key: 'all', en: 'Everything', id: 'Semua', icon: LayoutGrid },
+  { key: 'jobs', en: 'Jobs', id: 'Lowongan', icon: Briefcase },
+  { key: 'projects', en: 'Projects', id: 'Proyek', icon: Code2 },
+  { key: 'learn', en: 'Courses', id: 'Kursus', icon: GraduationCap },
+  { key: 'events', en: 'Events', id: 'Event', icon: Calendar },
+  { key: 'spotlight', en: 'Builds', id: 'Karya', icon: Trophy },
+  { key: 'discussions', en: 'Discussions', id: 'Diskusi', icon: MessageSquare },
 ];
 
 const initials = (name: string | null | undefined) =>
@@ -51,8 +51,8 @@ const clipText = (text: string | null | undefined, max: number) => {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 };
 
-const Card = ({ className = '', children }: { className?: string; children: React.ReactNode }) => (
-  <section className={`overflow-hidden rounded-xl border border-border bg-card shadow-sm ${className}`}>{children}</section>
+const Surface = ({ className = '', children }: { className?: string; children: React.ReactNode }) => (
+  <section className={`rounded-2xl border border-border bg-card ${className}`}>{children}</section>
 );
 
 function getCompleteness(profile: ReturnType<typeof useAuth>['profile']) {
@@ -61,230 +61,244 @@ function getCompleteness(profile: ReturnType<typeof useAuth>['profile']) {
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 
-/* ------------------------------------------------------------------- left */
+/* -------------------------------------------------------------- member card */
 
-function ProfileCard({ stats }: { stats: HomeStats }) {
+function MemberCard({ stats }: { stats: HomeStats }) {
   const { profile, roles } = useAuth();
   const { t } = useLang();
   const pct = getCompleteness(profile);
-  const headline = clipText(profile?.bio, 90);
-  const rows = [
-    { label: t('Applications', 'Lamaran'), n: stats.applications, href: '/app/activity' },
-    { label: t('Projects', 'Proyek'), n: stats.projects, href: '/app/activity' },
-    { label: t('Courses joined', 'Kursus diikuti'), n: stats.enrollments, href: '/app/activity?tab=courses' },
-    { label: t('Event RSVPs', 'RSVP event'), n: stats.rsvps, href: '/app/activity?tab=events' },
-  ].filter((r) => r.n > 0);
+  const line = clipText(profile?.bio, 110) ?? profile?.location ?? null;
+  const pills = [
+    { label: t('applications', 'lamaran'), n: stats.applications },
+    { label: t('projects', 'proyek'), n: stats.projects },
+    { label: t('courses', 'kursus'), n: stats.enrollments },
+    { label: 'RSVP', n: stats.rsvps },
+  ].filter((x) => x.n > 0);
+  const create = [
+    { href: '/app/spotlight', label: t('Build', 'Karya') },
+    { href: '/app/discussions', label: t('Discussion', 'Diskusi') },
+    { href: '/app/projects', label: t('Project', 'Proyek') },
+  ];
   return (
-    <Card>
+    <Surface className="relative overflow-hidden p-4 sm:p-5">
       <div
         aria-hidden
-        className="h-14"
-        style={{ backgroundImage: 'radial-gradient(hsl(var(--border)) 1px, transparent 1px), linear-gradient(135deg, hsl(var(--primary) / 0.28), hsl(var(--primary) / 0.08))', backgroundSize: '14px 14px, auto' }}
+        className="pointer-events-none absolute inset-0 opacity-70"
+        style={{ backgroundImage: 'radial-gradient(hsl(var(--border)) 1px, transparent 1px), radial-gradient(70% 120% at 0% 0%, hsl(var(--primary) / 0.12), transparent 60%)', backgroundSize: '16px 16px, auto' }}
       />
-      <div className="px-3 pb-3 text-center">
-        <Link href="/app/profile" className="block">
-          <Avatar className="-mt-9 mx-auto h-[72px] w-[72px] border-2 border-card">
-            <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
-            <AvatarFallback className="text-lg">{initials(profile?.full_name)}</AvatarFallback>
-          </Avatar>
-          <p className="mt-2 truncate text-base font-semibold hover:underline">{profile?.full_name ?? t('Member', 'Member')}</p>
-        </Link>
-        {headline && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{headline}</p>}
-        {profile?.location && <p className="mt-1 truncate text-xs text-muted-foreground">{profile.location}</p>}
-        <div className="mt-2 flex flex-wrap justify-center gap-1">
-          {roles.map((r) => <Badge key={r} variant="secondary" className="capitalize">{r.replace('_', ' ')}</Badge>)}
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/app/profile" aria-label={t('Your profile', 'Profilmu')}>
+            <Avatar className="h-11 w-11 ring-2 ring-primary/20">
+              <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
+              <AvatarFallback>{initials(profile?.full_name)}</AvatarFallback>
+            </Avatar>
+          </Link>
+          <div className="min-w-0">
+            <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight">{profile?.full_name ?? t('Member', 'Member')}</p>
+            {line && <p className="line-clamp-1 text-sm text-muted-foreground">{line}</p>}
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {roles.map((r) => <span key={r} className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium capitalize text-primary">{r.replace('_', ' ')}</span>)}
+              {pills.map((x) => <span key={x.label} className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"><span className="tnum font-semibold text-foreground">{x.n}</span> {x.label}</span>)}
+            </div>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+          <div className="flex flex-wrap gap-1.5">
+            {create.map((c) => (
+              <Link key={c.href} href={c.href} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium transition-colors hover:border-primary/40 hover:text-primary">
+                <Plus className="h-3 w-3" aria-hidden /> {c.label}
+              </Link>
+            ))}
+          </div>
+          {pct < 100 && (
+            <Link href="/app/profile" className="flex w-full items-center gap-2 text-xs text-muted-foreground hover:text-foreground sm:w-52">
+              <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></span>
+              <span className="tnum shrink-0">{pct}% · {t('complete profile', 'lengkapi profil')}</span>
+            </Link>
+          )}
         </div>
       </div>
-      {rows.length > 0 && (
-        <div className="border-t border-border py-2">
-          {rows.map((r) => (
-            <Link key={r.label} href={r.href} className="flex items-center justify-between px-4 py-1.5 text-xs transition-colors hover:bg-muted">
-              <span className="font-medium text-muted-foreground">{r.label}</span>
-              <span className="tnum font-semibold text-primary">{r.n}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-      {pct < 100 && (
-        <Link href="/app/profile" className="block border-t border-border px-4 py-3 transition-colors hover:bg-muted">
-          <span className="flex items-center justify-between text-xs"><span className="font-medium">{t('Profile strength', 'Kelengkapan profil')}</span><span className="tnum text-muted-foreground">{pct}%</span></span>
-          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></span>
-        </Link>
-      )}
-    </Card>
+    </Surface>
   );
 }
 
-function Shortcuts() {
-  const { roles, profile } = useAuth();
+/* ---------------------------------------------------------------- left nav */
+
+function LeftNav({ filter, onFilter, counts }: { filter: Filter; onFilter: (f: Filter) => void; counts: Partial<Record<DataEcosystemArea, number>> }) {
   const { t } = useLang();
-  const isCoach = Boolean(profile?.is_coach || profile?.coach_approved === 'approved');
-  const mine: { href: string; icon: LucideIcon; label: string; show?: boolean }[] = [
+  const quick = [
     { href: '/app/activity', icon: Activity, label: t('My activity', 'Aktivitas saya') },
     { href: '/app/pesan', icon: MessageCircle, label: t('Messages', 'Pesan') },
     { href: '/app/directory', icon: Users, label: t('Members', 'Member') },
-    { href: '/app/talents', icon: Star, label: t('Book a talent', 'Pesan talent') },
-    { href: '/app/case-studies', icon: FileText, label: t('Case studies', 'Studi kasus') },
-    { href: '/app/admin', icon: ShieldCheck, label: t('Admin panel', 'Panel admin'), show: roles.includes('super_admin') || roles.includes('regional_admin') },
-    { href: '/app/coach', icon: GraduationCap, label: t('Coach dashboard', 'Dashboard coach'), show: isCoach },
-    { href: '/app/jobs/applicants', icon: Briefcase, label: t('Job applicants', 'Pelamar lowongan'), show: roles.includes('company') },
-    { href: '/app/agency/manage', icon: Building2, label: t('Manage agency', 'Kelola agency'), show: roles.includes('agency_owner') },
-    { href: '/app/activity?tab=requests', icon: ClipboardList, label: t('My requests', 'Permintaan saya'), show: roles.includes('client') },
-    { href: '/app/profile', icon: Settings, label: t('Edit profile', 'Ubah profil') },
   ];
-  const discover = [
-    { href: '/app/spotlight', label: t('Spotlight', 'Spotlight') },
-    { href: '/app/events', label: t('Events', 'Event') },
-    { href: '/app/discussions', label: t('Discussions', 'Diskusi') },
-    { href: '/app/courses', label: t('Courses', 'Kursus') },
-  ];
-  const visible = mine.filter((l) => l.show !== false);
   return (
-    <>
-      {/* phone: one scrolling row, as chips */}
-      <nav aria-label={t('Shortcuts', 'Pintasan')} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden">
-        {visible.map((l) => (
-          <Link key={l.href} href={l.href} className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium">
-            <l.icon className="h-3.5 w-3.5 text-primary" aria-hidden /> {l.label}
+    <nav aria-label={t('Browse the feed', 'Jelajahi beranda')} className="space-y-3">
+      <Surface className="p-1.5">
+        <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('Show me', 'Tampilkan')}</p>
+        {FILTERS.map((f) => {
+          const n = f.key === 'all' ? 0 : counts[f.key === 'learn' ? 'learn' : (f.key as DataEcosystemArea)] ?? 0;
+          const active = filter === f.key;
+          return (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => onFilter(f.key)}
+              aria-pressed={active}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors ${active ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+            >
+              <f.icon className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="flex-1">{t(f.en, f.id)}</span>
+              {n > 0 && <span className="tnum text-xs opacity-70">{n.toLocaleString('id-ID')}</span>}
+            </button>
+          );
+        })}
+      </Surface>
+      <Surface className="p-1.5">
+        {quick.map((l) => (
+          <Link key={l.href} href={l.href} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <l.icon className="h-4 w-4 shrink-0" aria-hidden /> {l.label}
           </Link>
         ))}
-      </nav>
-      <div className="hidden space-y-2 lg:block">
-        <Card>
-          <nav aria-label={t('Shortcuts', 'Pintasan')} className="py-1">
-            {visible.map((l) => (
-              <Link key={l.href} href={l.href} className="flex items-center gap-3 px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                <l.icon className="h-4 w-4" aria-hidden /> {l.label}
-              </Link>
-            ))}
-          </nav>
-        </Card>
-        <Card>
-          <div className="px-4 pb-1 pt-3 text-xs font-semibold text-primary">{t('Discover more', 'Temukan lebih banyak')}</div>
-          <nav className="pb-2">
-            {discover.map((l) => (
-              <Link key={l.href} href={l.href} className="block px-4 py-1.5 text-sm font-medium text-primary hover:underline">{l.label}</Link>
-            ))}
-          </nav>
-        </Card>
-      </div>
-    </>
+      </Surface>
+    </nav>
   );
 }
 
-/* ----------------------------------------------------------------- centre */
+/* -------------------------------------------------------------------- post */
 
-function Composer() {
-  const { profile } = useAuth();
-  const { t } = useLang();
-  const actions = [
-    { href: '/app/spotlight', icon: Trophy, color: 'text-eco-green', label: t('Build', 'Karya') },
-    { href: '/app/discussions', icon: MessageSquare, color: 'text-eco-orange', label: t('Discussion', 'Diskusi') },
-    { href: '/app/projects', icon: Code2, color: 'text-eco-violet', label: t('Project', 'Proyek') },
-  ];
-  return (
-    <Card className="px-4 pb-2 pt-3">
-      <div className="flex items-center gap-2">
-        <Avatar className="h-12 w-12">
-          <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
-          <AvatarFallback>{initials(profile?.full_name)}</AvatarFallback>
-        </Avatar>
-        <Link href="/app/spotlight" className="flex-1 rounded-full border border-border px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted">
-          {t('Start a post', 'Mulai postingan')}
-        </Link>
-      </div>
-      <div className="mt-1 grid grid-cols-3">
-        {actions.map((a) => (
-          <Link key={a.href} href={a.href} className="flex items-center justify-center gap-2 rounded-lg px-2 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted">
-            <a.icon className={`h-5 w-5 ${a.color}`} aria-hidden /> {a.label}
-          </Link>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-function PostCard({ a, liked, likeCount, onLike }: { a: DataEcosystemActivity; liked: boolean; likeCount: number; onLike: (() => void) | null }) {
+function Post({ a, liked, likeCount, onLove }: { a: DataEcosystemActivity; liked: boolean; likeCount: number; onLove: (() => void) | null }) {
   const { t } = useLang();
   const { getRelativeTime } = useFeedLabels();
-  const [expanded, setExpanded] = useState(false);
   const label = AREA_LABEL[a.area];
   const Icon = AREA_ICON[a.area];
-  const name = a.author?.name ?? t(label.en, label.id);
-  const subtitle = a.author?.headline ?? a.meta;
-  const long = (a.excerpt ?? '').length > 140;
-  const body = a.excerpt ? (expanded || !long ? a.excerpt : `${a.excerpt.slice(0, 140).trimEnd()}…`) : null;
+  const name = a.author?.name ?? a.meta ?? t(label.en, label.id);
 
   const share = async () => {
-    const url = `${window.location.origin}${a.href}`;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${window.location.origin}${a.href}`);
       toast.success(t('Link copied', 'Tautan disalin'));
     } catch {
       toast.error(t('Could not copy. Copy it from the address bar.', 'Gagal menyalin. Salin dari bilah alamat.'));
     }
   };
+  const iconBtn = 'flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
 
-  const action = 'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted';
   return (
-    <Card>
-      <div className="flex items-start gap-3 px-4 pt-3">
-        <Avatar className="h-12 w-12 shrink-0">
+    <article className="rounded-2xl border border-border bg-card">
+      <header className="flex items-center gap-2.5 px-4 pt-3.5">
+        <Avatar className="h-8 w-8 shrink-0">
           <AvatarImage src={a.author?.avatar ?? undefined} alt="" />
-          <AvatarFallback><Icon className="h-5 w-5 text-primary" aria-hidden /></AvatarFallback>
+          <AvatarFallback className="text-[11px]">{initials(name)}</AvatarFallback>
         </Avatar>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-semibold">{name}</p>
-          {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <span className="tnum">{getRelativeTime(a.created_at)}</span> · <Icon className="h-3 w-3" aria-hidden /> {t(label.en, label.id)} · <Globe2 className="h-3 w-3" aria-hidden />
-          </p>
+          {a.author?.headline && <p className="truncate text-xs text-muted-foreground">{a.author.headline}</p>}
         </div>
-      </div>
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+          <Icon className="h-3 w-3" aria-hidden /> {t(label.en, label.id)}
+        </span>
+      </header>
 
-      <div className="px-4 pb-2 pt-3">
-        <Link href={a.href} className="text-sm font-semibold leading-snug hover:text-primary hover:underline">{a.title}</Link>
-        {body && (
-          <p className="mt-1 text-sm leading-relaxed text-foreground/85">
-            {body}{' '}
-            {long && !expanded && <button type="button" onClick={() => setExpanded(true)} className="font-medium text-muted-foreground hover:text-primary hover:underline">{t('see more', 'selengkapnya')}</button>}
-          </p>
-        )}
-      </div>
+      <Link href={a.href} className="group block px-4 pb-1 pt-3">
+        <h3 className="font-display text-base font-semibold leading-snug tracking-tight group-hover:text-primary">{a.title}</h3>
+        {a.excerpt && <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{a.excerpt}</p>}
+      </Link>
 
-      {likeCount > 0 && (
-        <div className="flex items-center gap-1.5 px-4 pb-2 text-xs text-muted-foreground">
-          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground"><ThumbsUp className="h-2.5 w-2.5" aria-hidden /></span>
-          <span className="tnum">{likeCount.toLocaleString('id-ID')}</span>
-        </div>
-      )}
-
-      <div className="mx-4 flex border-t border-border py-1">
-        {onLike && (
-          <button type="button" onClick={onLike} aria-pressed={liked} className={`${action} ${liked ? 'text-primary' : ''}`}>
-            <ThumbsUp className={`h-[18px] w-[18px] ${liked ? 'fill-current' : ''}`} aria-hidden /> {t('Like', 'Suka')}
+      <footer className="flex items-center gap-1 px-2 pb-2 pt-1">
+        {onLove && (
+          <button type="button" onClick={onLove} aria-pressed={liked} aria-label={t('Love', 'Suka')} className={`${iconBtn} ${liked ? 'text-primary' : ''}`}>
+            <Heart className={`h-[18px] w-[18px] ${liked ? 'fill-current' : ''}`} aria-hidden />
+            {likeCount > 0 && <span className="tnum text-xs">{likeCount.toLocaleString('id-ID')}</span>}
           </button>
         )}
-        <Link href={a.href} className={action}><MessageCircle className="h-[18px] w-[18px]" aria-hidden /> {a.area === 'discussions' ? t('Comment', 'Komentar') : t('Open', 'Buka')}</Link>
-        <button type="button" onClick={share} className={action}><Link2 className="h-[18px] w-[18px]" aria-hidden /> {t('Share', 'Bagikan')}</button>
-        <Link href="/app/pesan" className={action}><Send className="h-[18px] w-[18px]" aria-hidden /> {t('Send', 'Kirim')}</Link>
-      </div>
-    </Card>
+        <button type="button" onClick={share} aria-label={t('Share', 'Bagikan')} className={iconBtn}><Link2 className="h-[18px] w-[18px]" aria-hidden /></button>
+        <span className="tnum ml-auto pr-2 text-xs text-muted-foreground">{getRelativeTime(a.created_at)}</span>
+        <Link href={a.href} className="flex items-center gap-1 pr-2 text-xs font-medium text-primary hover:underline">{t('Open', 'Buka')} <ArrowUpRight className="h-3 w-3" aria-hidden /></Link>
+      </footer>
+    </article>
   );
 }
 
-function Stream() {
+/* --------------------------------------------------------------- right board */
+
+function BoardRow({ area, item }: { area: DataEcosystemArea; item: DataEcosystemItem }) {
+  const { t } = useLang();
+  const Icon = AREA_ICON[area];
+  const label = AREA_LABEL[area];
+  return (
+    <li>
+      <Link href={item.href} className="flex items-start gap-2.5 rounded-xl px-2 py-2 transition-colors hover:bg-muted">
+        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" aria-hidden /></span>
+        <span className="min-w-0">
+          <span className="line-clamp-2 text-sm font-medium leading-snug">{item.title}</span>
+          <span className="line-clamp-1 text-xs text-muted-foreground">{[t(label.en, label.id), item.meta].filter(Boolean).join(' · ')}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function Board() {
+  const { t } = useLang();
+  const query = useEcosystemController();
+  const areas = query.data?.areas;
+  const open: { area: DataEcosystemArea; item: DataEcosystemItem }[] = [
+    ...(areas?.jobs.items ?? []).map((item) => ({ area: 'jobs' as const, item })),
+    ...(areas?.events.items ?? []).map((item) => ({ area: 'events' as const, item })),
+    ...(areas?.spotlight.items ?? []).slice(0, 2).map((item) => ({ area: 'spotlight' as const, item })),
+  ];
+  const people = areas?.talents.items ?? [];
+  return (
+    <div className="space-y-3">
+      {open.length > 0 && (
+        <Surface className="p-2">
+          <h2 className="px-2 pb-1 pt-2 font-display text-sm font-semibold tracking-tight">{t('Open to join', 'Terbuka untuk diikuti')}</h2>
+          <ul>{open.map(({ area, item }) => <BoardRow key={`${area}-${item.id}`} area={area} item={item} />)}</ul>
+        </Surface>
+      )}
+      {people.length > 0 && (
+        <Surface className="p-4">
+          <h2 className="font-display text-sm font-semibold tracking-tight">{t('New talents', 'Talent baru')}</h2>
+          <ul className="mt-3 space-y-2.5">
+            {people.map((p) => (
+              <li key={p.id}>
+                <Link href={p.href} className="group flex items-center gap-2.5">
+                  <Avatar className="h-7 w-7">
+                    <AvatarImage src={p.avatar ?? undefined} alt="" />
+                    <AvatarFallback className="text-[10px]">{initials(p.title)}</AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium group-hover:underline">{p.title}</span>
+                    {p.meta && <span className="block truncate text-xs text-muted-foreground">{p.meta}</span>}
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Surface>
+      )}
+      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+        <Link href="/about" className="hover:underline">{t('About', 'Tentang')}</Link> · <Link href="/contact" className="hover:underline">{t('Help', 'Bantuan')}</Link> · <Link href="/privacy-policy" className="hover:underline">{t('Privacy', 'Privasi')}</Link> · <Link href="/terms-of-service" className="hover:underline">{t('Terms', 'Ketentuan')}</Link> · MasmasIT © 2026
+      </p>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------- feed */
+
+function Feed({ filter }: { filter: Filter }) {
   const { t } = useLang();
   const { user } = useAuth();
   const query = useEcosystemController();
   const { fetchSpotlightLiked, storeSpotlightLike, removeSpotlightLike } = useSpotlightControllers(user?.id);
-  const [filter, setFilter] = useState<'all' | DataEcosystemArea>('all');
   const [override, setOverride] = useState<Record<string, boolean>>({});
   const all = query.data?.activity ?? [];
   const items = filter === 'all' ? all : all.filter((a) => a.area === filter);
   const initiallyLiked = new Set((fetchSpotlightLiked.data ?? []).map((l) => l.build_id));
 
-  const toggleLike = async (buildId: string) => {
+  const toggleLove = async (buildId: string) => {
     if (!user) return;
     const now = override[buildId] ?? initiallyLiked.has(buildId);
     setOverride((prev) => ({ ...prev, [buildId]: !now }));
@@ -293,154 +307,37 @@ function Stream() {
       else await storeSpotlightLike.mutateAsync(buildId);
     } catch {
       setOverride((prev) => ({ ...prev, [buildId]: now }));
-      toast.error(t('Could not save your like.', 'Suka gagal disimpan.'));
+      toast.error(t('Could not save your love.', 'Suka gagal disimpan.'));
     }
   };
 
   return (
-    <div className="space-y-2">
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0" role="tablist" aria-label={t('Filter the feed', 'Saring beranda')}>
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            role="tab"
-            aria-selected={filter === f.key}
-            onClick={() => setFilter(f.key)}
-            className={`shrink-0 rounded-full border px-3.5 py-1 text-sm font-medium transition-colors ${filter === f.key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}
-          >
-            {t(f.en, f.id)}
-          </button>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground" aria-hidden>
-        <span className="h-px flex-1 bg-border" />
-        <span>{t('Sort by:', 'Urutkan:')} <span className="font-semibold text-foreground">{t('Latest', 'Terbaru')}</span></span>
-      </div>
-
+    <div className="space-y-3">
       {query.isPending && [0, 1, 2].map((i) => (
-        <Card key={i} className="space-y-3 p-4" aria-hidden>
-          <span className="flex items-center gap-3"><span className="h-12 w-12 animate-pulse rounded-full bg-muted" /><span className="flex-1 space-y-2"><span className="block h-3 w-1/3 animate-pulse rounded bg-muted" /><span className="block h-3 w-1/2 animate-pulse rounded bg-muted" /></span></span>
-          <span className="block h-4 w-3/4 animate-pulse rounded bg-muted" />
-        </Card>
+        <Surface key={i} className="space-y-3 p-4" aria-hidden>
+          <span className="flex items-center gap-2.5"><span className="h-8 w-8 animate-pulse rounded-full bg-muted" /><span className="block h-3 w-1/3 animate-pulse rounded bg-muted" /></span>
+          <span className="block h-4 w-4/5 animate-pulse rounded bg-muted" /><span className="block h-3 w-full animate-pulse rounded bg-muted" />
+        </Surface>
       ))}
       {query.isError && (
-        <Card className="p-6 text-center text-sm text-muted-foreground">
+        <Surface className="p-6 text-center text-sm text-muted-foreground">
           {t('Could not load the feed.', 'Beranda gagal dimuat.')}{' '}
           <button type="button" className="underline underline-offset-4" onClick={() => query.refetch()}>{t('Try again', 'Coba lagi')}</button>
-        </Card>
+        </Surface>
       )}
       {query.isSuccess && items.length === 0 && (
-        <Card className="p-8 text-center">
+        <Surface className="p-8 text-center">
           <p className="text-sm font-medium">{filter === 'all' ? t('Quiet for the moment.', 'Sedang sepi untuk saat ini.') : t('Nothing here yet.', 'Belum ada di sini.')}</p>
           <p className="mt-1 text-xs text-muted-foreground">{t('New posts show up here as they are published.', 'Postingan baru muncul di sini begitu dipublikasikan.')}</p>
-        </Card>
+        </Surface>
       )}
       {items.map((a) => {
         const buildId = a.area === 'spotlight' ? a.id.replace(/^build-/, '') : null;
         const wasLiked = buildId ? initiallyLiked.has(buildId) : false;
         const liked = buildId ? override[buildId] ?? wasLiked : false;
         const likeCount = buildId ? Math.max(0, a.likes + (liked ? 1 : 0) - (wasLiked ? 1 : 0)) : 0;
-        return <PostCard key={a.id} a={a} liked={liked} likeCount={likeCount} onLike={buildId && user ? () => toggleLike(buildId) : null} />;
+        return <Post key={a.id} a={a} liked={liked} likeCount={likeCount} onLove={buildId && user ? () => toggleLove(buildId) : null} />;
       })}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ right */
-
-function NewsCard() {
-  const { t } = useLang();
-  const { getRelativeTime } = useFeedLabels();
-  const query = useEcosystemController();
-  const top = (query.data?.activity ?? []).slice(0, 5);
-  if (top.length === 0) return null;
-  return (
-    <Card className="p-4">
-      <h2 className="text-base font-semibold">{t('MasmasIT news', 'Kabar MasmasIT')}</h2>
-      <p className="text-xs text-muted-foreground">{t('Top stories', 'Cerita teratas')}</p>
-      <ul className="mt-3 space-y-3">
-        {top.map((a) => (
-          <li key={a.id} className="flex gap-2">
-            <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-foreground" />
-            <Link href={a.href} className="min-w-0 text-sm">
-              <span className="line-clamp-2 font-semibold leading-snug hover:underline">{a.title}</span>
-              <span className="text-xs text-muted-foreground">{getRelativeTime(a.created_at)}{a.likes > 0 ? ` · ${a.likes} ${t('likes', 'suka')}` : ''}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function PeopleCard({ people }: { people: DataEcosystemItem[] }) {
-  const { t } = useLang();
-  if (people.length === 0) return null;
-  return (
-    <Card className="p-4">
-      <h2 className="text-base font-semibold">{t('Add to your feed', 'Tambahkan ke berandamu')}</h2>
-      <ul className="mt-3 space-y-4">
-        {people.map((p) => (
-          <li key={p.id} className="flex items-start gap-3">
-            <Avatar className="h-12 w-12 shrink-0">
-              <AvatarImage src={p.avatar ?? undefined} alt="" />
-              <AvatarFallback>{initials(p.title)}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <Link href={p.href} className="block truncate text-sm font-semibold hover:underline">{p.title}</Link>
-              {p.meta && <p className="truncate text-xs text-muted-foreground">{p.meta}</p>}
-              <Button asChild size="sm" variant="outline" className="mt-2 h-8 rounded-full px-4">
-                <Link href={p.href}>{t('View profile', 'Lihat profil')}</Link>
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Link href="/app/talents" className="mt-3 block text-sm font-medium text-muted-foreground hover:text-foreground">{t('View all recommendations →', 'Lihat semua rekomendasi →')}</Link>
-    </Card>
-  );
-}
-
-function ListCard({ title, items, href, more }: { title: string; items: DataEcosystemItem[]; href: string; more: string }) {
-  if (items.length === 0) return null;
-  return (
-    <Card className="p-4">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <ul className="mt-2 space-y-2">
-        {items.map((it) => (
-          <li key={it.id}>
-            <Link href={it.href} className="block">
-              <span className="line-clamp-2 text-sm font-medium leading-snug hover:underline">{it.title}</span>
-              {it.meta && <span className="line-clamp-1 text-xs text-muted-foreground">{it.meta}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link href={href} className="mt-3 block text-sm font-medium text-muted-foreground hover:text-foreground">{more}</Link>
-    </Card>
-  );
-}
-
-function RightRail() {
-  const { t } = useLang();
-  const query = useEcosystemController();
-  const areas = query.data?.areas;
-  return (
-    <div className="space-y-2">
-      <NewsCard />
-      <PeopleCard people={areas?.talents.items ?? []} />
-      <ListCard title={t('Open jobs', 'Lowongan terbuka')} items={areas?.jobs.items ?? []} href="/app/jobs" more={t('See all jobs →', 'Lihat semua lowongan →')} />
-      <ListCard title={t('Upcoming events', 'Event mendatang')} items={areas?.events.items ?? []} href="/app/events" more={t('See all events →', 'Lihat semua event →')} />
-      <footer className="px-2 pt-3 text-center text-xs text-muted-foreground">
-        <nav className="flex flex-wrap justify-center gap-x-3 gap-y-1">
-          <Link href="/about" className="hover:text-primary hover:underline">{t('About', 'Tentang')}</Link>
-          <Link href="/contact" className="hover:text-primary hover:underline">{t('Help', 'Bantuan')}</Link>
-          <Link href="/privacy-policy" className="hover:text-primary hover:underline">{t('Privacy', 'Privasi')}</Link>
-          <Link href="/terms-of-service" className="hover:text-primary hover:underline">{t('Terms', 'Ketentuan')}</Link>
-        </nav>
-        <p className="mt-2 font-semibold text-foreground">MasmasIT <span className="font-normal text-muted-foreground">© 2026</span></p>
-      </footer>
     </div>
   );
 }
@@ -449,21 +346,37 @@ export interface HomeStats { applications: number; projects: number; enrollments
 
 export default function HomeFeed({ stats }: { stats: HomeStats }) {
   const { roles } = useAuth();
+  const { t } = useLang();
+  const query = useEcosystemController();
+  const [filter, setFilter] = useState<Filter>('all');
   const isAdmin = roles.includes('super_admin') || roles.includes('regional_admin');
+  const counts = Object.fromEntries(Object.entries(query.data?.areas ?? {}).map(([k, v]) => [k, v.count])) as Partial<Record<DataEcosystemArea, number>>;
   return (
-    <div className="grid gap-6 lg:grid-cols-[225px_minmax(0,1fr)_300px] xl:grid-cols-[225px_minmax(0,555px)_300px] xl:justify-center">
-      <aside className="space-y-2 lg:sticky lg:top-24 lg:self-start">
-        <ProfileCard stats={stats} />
-        <Shortcuts />
-      </aside>
-      <main className="min-w-0 space-y-2">
-        <Composer />
-        {!isAdmin && <FeatureGuideCard />}
-        <Stream />
-      </main>
-      <aside className="lg:sticky lg:top-24 lg:self-start">
-        <RightRail />
-      </aside>
+    <div className="space-y-4">
+      <MemberCard stats={stats} />
+      {!isAdmin && <FeatureGuideCard />}
+
+      {/* phone: the kinds of post become a row of chips above the feed */}
+      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:hidden" role="tablist" aria-label={t('Filter the feed', 'Saring beranda')}>
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.key}
+            onClick={() => setFilter(f.key)}
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${filter === f.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}
+          >
+            {t(f.en, f.id)}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)_290px]">
+        <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start"><LeftNav filter={filter} onFilter={setFilter} counts={counts} /></aside>
+        <main className="min-w-0"><Feed filter={filter} /></main>
+        <aside className="lg:sticky lg:top-24 lg:self-start"><Board /></aside>
+      </div>
     </div>
   );
 }
