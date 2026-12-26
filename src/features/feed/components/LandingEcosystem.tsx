@@ -64,7 +64,22 @@ const Tile = ({ className = '', style, children }: { className?: string; style?:
   <div className={`rounded-xl border border-border bg-card p-3 shadow-sm ${className}`} style={style}>{children}</div>
 );
 
-function JobsProjectsArt() {
+/** A real member photo when we have one, the plain person glyph when we do not. */
+function Face({ src, className }: { src?: string; className: string }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" loading="lazy" className={`${className} object-cover`} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+    );
+  }
+  return (
+    <span className={`${className} flex items-center justify-center bg-primary/10 text-primary`}>
+      <svg viewBox="0 0 24 24" className="h-1/2 w-1/2" fill="currentColor" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
+    </span>
+  );
+}
+
+function JobsProjectsArt(_: ArtProps) {
   return (
     <div className="flex w-[360px] max-w-full items-center justify-center gap-3">
       <div className="w-[150px] shrink-0 space-y-2.5">
@@ -92,13 +107,13 @@ function JobsProjectsArt() {
   );
 }
 
-function TalentsServicesArt() {
+function TalentsServicesArt({ avatars }: ArtProps) {
   return (
     <div className="space-y-4">
       <div className="flex justify-center">
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className="eco-float -ml-3 first:ml-0 flex h-12 w-12 items-center justify-center rounded-full border-4 border-card bg-primary/10 text-primary" style={{ animationDelay: `${-i * 0.8}s` }}>
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
+          <span key={i} className="eco-float -ml-3 first:ml-0 block" style={{ animationDelay: `${-i * 0.8}s` }}>
+            <Face src={avatars[i]} className="h-12 w-12 rounded-full border-4 border-card" />
           </span>
         ))}
       </div>
@@ -111,7 +126,7 @@ function TalentsServicesArt() {
   );
 }
 
-function LearnArt() {
+function LearnArt(_: ArtProps) {
   return (
     <Tile className="flex w-56 items-center gap-3">
       <svg viewBox="0 0 40 40" className="h-12 w-12 shrink-0 -rotate-90" aria-hidden>
@@ -125,7 +140,7 @@ function LearnArt() {
   );
 }
 
-function EventsArt() {
+function EventsArt(_: ArtProps) {
   return (
     <Tile className="eco-float w-fit">
       <div className="mb-2 flex items-center justify-between gap-8"><Bar w="36px" strong /><span className="h-2 w-2 rounded-full bg-primary" /></div>
@@ -140,7 +155,7 @@ function EventsArt() {
   );
 }
 
-function SpotlightArt() {
+function SpotlightArt(_: ArtProps) {
   return (
     <Tile className="w-60 space-y-2.5">
       {[100, 70, 45].map((w, i) => (
@@ -156,7 +171,7 @@ function SpotlightArt() {
   );
 }
 
-function CommunityArt() {
+function CommunityArt({ avatars }: ArtProps) {
   return (
     <div className="flex w-[360px] max-w-full items-end justify-center gap-6">
       <div className="w-[170px] shrink-0 space-y-2">
@@ -166,11 +181,17 @@ function CommunityArt() {
         </div>
       </div>
       <div className="flex pb-1">
-        {[0, 1, 2, 3, 4].map((i) => <span key={i} className="eco-float -ml-2.5 first:ml-0 h-9 w-9 rounded-full border-2 border-card bg-primary/15" style={{ animationDelay: `${-i * 0.6}s` }} />)}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className="eco-float -ml-2.5 first:ml-0 block" style={{ animationDelay: `${-i * 0.6}s` }}>
+            <Face src={avatars[i + 3] ?? avatars[i]} className="h-10 w-10 rounded-full border-2 border-card" />
+          </span>
+        ))}
       </div>
     </div>
   );
 }
+
+interface ArtProps { avatars: string[] }
 
 interface Card {
   key: string;
@@ -182,7 +203,7 @@ interface Card {
   href: string;
   areas: DataEcosystemArea[];
   className: string;
-  Art: () => React.JSX.Element;
+  Art: (props: ArtProps) => React.JSX.Element;
 }
 
 const CARDS: Card[] = [
@@ -191,10 +212,13 @@ const CARDS: Card[] = [
   { key: 'learn', icon: GraduationCap, en: 'Courses', id: 'Kursus', descEn: 'Courses and workshops built by practitioners, with certificates.', descId: 'Kursus dan workshop dari para praktisi, lengkap dengan sertifikat.', href: '/app/courses', areas: ['learn'], className: '', Art: LearnArt },
   { key: 'events', icon: Calendar, en: 'Events', id: 'Event', descEn: 'Meetups and hackathons near you.', descId: 'Meetup dan hackathon di dekatmu.', href: '/app/events', areas: ['events'], className: '', Art: EventsArt },
   { key: 'spotlight', icon: Trophy, en: 'Spotlight', id: 'Spotlight', descEn: 'Show what you shipped. The ranking moves live with every like.', descId: 'Tampilkan karyamu. Peringkat bergerak langsung dengan tiap like.', href: '/app/spotlight', areas: ['spotlight'], className: '', Art: SpotlightArt },
-  { key: 'community', icon: MessageSquare, en: 'Discussions & members', id: 'Diskusi & member', descEn: 'Ask, answer and meet the people behind the profiles, all in one account.', descId: 'Tanya, jawab, dan kenali orang di balik profil, semuanya dalam satu akun.', href: '/app/discussions', areas: ['discussions', 'members'], className: 'lg:col-span-3', Art: CommunityArt },
+  { key: 'community', icon: MessageSquare, en: 'Discussions & members', id: 'Diskusi & member', descEn: 'Ask, answer and meet the people behind the profiles, all in one account.', descId: 'Tanya, jawab, dan kenali orang di balik profil, semuanya dalam satu akun.', href: '/app/discussions', areas: ['discussions', 'members'], className: 'sm:col-span-2 sm:w-1/2 sm:justify-self-center lg:col-span-1 lg:col-start-2 lg:w-full', Art: CommunityArt },
 ];
 
-function BentoCard({ card, counts, order }: { card: Card; counts: Partial<Record<DataEcosystemArea, number>>; order: number }) {
+/** Where the little stars sit inside a picture. */
+const SPARKS = [{ x: '14%', y: '24%' }, { x: '82%', y: '18%' }, { x: '72%', y: '74%' }];
+
+function BentoCard({ card, counts, avatars, order }: { card: Card; counts: Partial<Record<DataEcosystemArea, number>>; avatars: string[]; order: number }) {
   const { t } = useLang();
   const Icon = card.icon;
   const chips = card.areas
@@ -212,8 +236,17 @@ function BentoCard({ card, counts, order }: { card: Card; counts: Partial<Record
         className="relative flex min-h-[190px] items-center justify-center overflow-hidden border-b border-border/60 bg-muted/30 p-6"
         style={{ backgroundImage: 'radial-gradient(hsl(var(--border)) 1px, transparent 1px)', backgroundSize: '16px 16px' }}
       >
-        <span className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-primary/[0.10] to-transparent" />
-        <div className="relative"><card.Art /></div>
+        <span className="eco-glow pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-primary/[0.12] to-transparent" />
+        {/* a soft glint that sweeps across now and then, and a few stars that blink */}
+        <span className="pointer-events-none absolute inset-y-0 left-0 w-1/4 overflow-hidden">
+          <span className="eco-shine block h-full w-full bg-gradient-to-r from-transparent via-white/70 to-transparent dark:via-white/15" style={{ animationDelay: `${order * 0.9}s` }} />
+        </span>
+        {SPARKS.map((sp, i) => (
+          <svg key={i} viewBox="0 0 24 24" className="eco-twinkle pointer-events-none absolute h-3.5 w-3.5 text-primary/70" style={{ left: sp.x, top: sp.y, animationDelay: `${order * 0.5 + i * 1.1}s` }} fill="currentColor" aria-hidden>
+            <path d="M12 0c.8 6.2 5.8 11.2 12 12-6.2.8-11.2 5.8-12 12-.8-6.2-5.8-11.2-12-12C6.2 11.2 11.2 6.2 12 0z" />
+          </svg>
+        ))}
+        <div className="relative"><card.Art avatars={avatars} /></div>
       </div>
       <div className="flex items-start gap-3 p-5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/75 text-white shadow-sm">
@@ -248,7 +281,7 @@ export function LandingEcosystem() {
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {CARDS.map((card, i) => <BentoCard key={card.key} card={card} counts={counts} order={i} />)}
+        {CARDS.map((card, i) => <BentoCard key={card.key} card={card} counts={counts} avatars={query.data?.avatars ?? []} order={i} />)}
       </div>
     </div>
   );

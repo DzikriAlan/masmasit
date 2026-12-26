@@ -411,7 +411,7 @@ type MarqueeCard = { key: string; photo: string; text: string | null; quote: boo
 const MARQUEE_MIN_CARDS = 6;
 
 /** How long one card takes to scroll past. Higher is slower. */
-const MARQUEE_SECONDS_PER_CARD = 10;
+const MARQUEE_SECONDS_PER_CARD = 8;
 
 function TestimonialMarquee() {
   const { t } = useLang();
@@ -442,7 +442,7 @@ function TestimonialMarquee() {
 
   return (
     <div className="marquee-fade -mx-4 overflow-hidden sm:-mx-6 lg:-mx-8">
-      {/* Seconds per card, so the speed is the same with 6 cards or 20. 10 s is a third slower than the old pace of 7.5 s per card (45 s for 6 cards). */}
+      {/* Seconds per card, so the speed is the same with 6 cards or 20. 8 s is a little slower than the old pace of 7.5 s per card (45 s for 6 cards). */}
       <div
         className="animate-marquee flex w-max gap-5 px-4 sm:gap-6 sm:px-6 lg:px-8"
         style={{ animationDuration: `${half.length * MARQUEE_SECONDS_PER_CARD}s` }}
@@ -647,14 +647,14 @@ export default function HomePage() {
               </a>
             </div>
 
-            <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto pb-1 sm:grid sm:snap-none sm:overflow-visible sm:pb-0 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
               {agencyCards.map((c) => (
                 <a
                   key={c.key}
                   href={waLink(t(c.waEn, c.waId))}
                   target="_blank"
                   rel="noreferrer"
-                  className={`w-[85vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink ${c.wide ? 'lg:col-span-4' : 'lg:col-span-2'}`}
+                  className={`min-w-0 ${c.wide ? 'lg:col-span-4' : 'lg:col-span-2'}`}
                 >
                   <div className={`group flex h-full min-h-[400px] flex-col overflow-hidden rounded-xl p-5 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover wash-neutral`}>
                     <p className="wash-label">{t(c.tagEn, c.tagId)}</p>

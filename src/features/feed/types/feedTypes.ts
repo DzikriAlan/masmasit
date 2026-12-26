@@ -45,15 +45,28 @@ export interface DataEcosystemItem {
   title: string;
   meta: string | null;
   href: string;
+  avatar?: string | null;
+  likes?: number;
+}
+
+export interface DataEcosystemAuthor {
+  name: string;
+  avatar: string | null;
+  headline: string | null;
 }
 
 export interface DataEcosystemActivity extends DataEcosystemItem {
   area: DataEcosystemArea;
   created_at: string;
+  author: DataEcosystemAuthor | null;
+  excerpt: string | null;
+  likes: number;
 }
 
-/** Landing page: a count per area, the latest rows, and the newest activity. */
+/** Landing page and member home: a count per area, the latest rows, real avatars, and the newest activity. */
 export interface DataEcosystem {
   areas: Record<DataEcosystemArea, { count: number; items: DataEcosystemItem[] }>;
   activity: DataEcosystemActivity[];
+  /** Real members with a profile photo. */
+  avatars: string[];
 }
