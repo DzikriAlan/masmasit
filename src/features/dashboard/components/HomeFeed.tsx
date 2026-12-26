@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  Activity, ArrowUpRight, Briefcase, Building2, Calendar, Code2, GraduationCap, Heart, LayoutGrid, Link2,
-  MessageCircle, MessageSquare, Plus, Trophy, Users, type LucideIcon,
+  ArrowUpRight, Briefcase, Building2, Calendar, Code2, GraduationCap, Heart, LayoutGrid, Link2,
+  MessageSquare, Plus, Trophy, Users, type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -111,6 +111,11 @@ function MemberCard({ stats }: { stats: HomeStats }) {
               </Link>
             ))}
           </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground sm:justify-end">
+            <Link href="/app/activity" className="hover:text-foreground hover:underline">{t('My activity', 'Aktivitas saya')}</Link>
+            <Link href="/app/pesan" className="hover:text-foreground hover:underline">{t('Messages', 'Pesan')}</Link>
+            <Link href="/app/directory" className="hover:text-foreground hover:underline">{t('Members', 'Member')}</Link>
+          </div>
           {pct < 100 && (
             <Link href="/app/profile" className="flex w-full items-center gap-2 text-xs text-muted-foreground hover:text-foreground sm:w-52">
               <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></span>
@@ -120,48 +125,6 @@ function MemberCard({ stats }: { stats: HomeStats }) {
         </div>
       </div>
     </Surface>
-  );
-}
-
-/* ---------------------------------------------------------------- left nav */
-
-function LeftNav({ filter, onFilter, counts }: { filter: Filter; onFilter: (f: Filter) => void; counts: Partial<Record<DataEcosystemArea, number>> }) {
-  const { t } = useLang();
-  const quick = [
-    { href: '/app/activity', icon: Activity, label: t('My activity', 'Aktivitas saya') },
-    { href: '/app/pesan', icon: MessageCircle, label: t('Messages', 'Pesan') },
-    { href: '/app/directory', icon: Users, label: t('Members', 'Member') },
-  ];
-  return (
-    <nav aria-label={t('Browse the feed', 'Jelajahi beranda')} className="space-y-3">
-      <Surface className="p-1.5">
-        <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('Show me', 'Tampilkan')}</p>
-        {FILTERS.map((f) => {
-          const n = f.key === 'all' ? 0 : counts[f.key === 'learn' ? 'learn' : (f.key as DataEcosystemArea)] ?? 0;
-          const active = filter === f.key;
-          return (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => onFilter(f.key)}
-              aria-pressed={active}
-              className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors ${active ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-            >
-              <f.icon className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="flex-1">{t(f.en, f.id)}</span>
-              {n > 0 && <span className="tnum text-xs opacity-70">{n.toLocaleString('id-ID')}</span>}
-            </button>
-          );
-        })}
-      </Surface>
-      <Surface className="p-1.5">
-        {quick.map((l) => (
-          <Link key={l.href} href={l.href} className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-            <l.icon className="h-4 w-4 shrink-0" aria-hidden /> {l.label}
-          </Link>
-        ))}
-      </Surface>
-    </nav>
   );
 }
 
@@ -220,69 +183,36 @@ function Post({ a, liked, likeCount, onLove }: { a: DataEcosystemActivity; liked
   );
 }
 
-/* --------------------------------------------------------------- right board */
+/* ------------------------------------------------------------ inline rails
+   What used to sit in side columns now slips into the feed, as short rows you
+   can swipe. Each hides itself when it has nothing real to show. */
 
-function BoardRow({ area, item }: { area: DataEcosystemArea; item: DataEcosystemItem }) {
+function Rail({ title, href, items, area }: { title: string; href: string; items: DataEcosystemItem[]; area: DataEcosystemArea }) {
   const { t } = useLang();
   const Icon = AREA_ICON[area];
-  const label = AREA_LABEL[area];
+  if (items.length === 0) return null;
   return (
-    <li>
-      <Link href={item.href} className="flex items-start gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-muted">
-        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" aria-hidden /></span>
-        <span className="min-w-0">
-          <span className="line-clamp-2 text-sm font-medium leading-snug">{item.title}</span>
-          <span className="line-clamp-1 text-xs text-muted-foreground">{[t(label.en, label.id), item.meta].filter(Boolean).join(' · ')}</span>
-        </span>
-      </Link>
-    </li>
-  );
-}
-
-function Board() {
-  const { t } = useLang();
-  const query = useEcosystemController();
-  const areas = query.data?.areas;
-  const open: { area: DataEcosystemArea; item: DataEcosystemItem }[] = [
-    ...(areas?.jobs.items ?? []).map((item) => ({ area: 'jobs' as const, item })),
-    ...(areas?.events.items ?? []).map((item) => ({ area: 'events' as const, item })),
-    ...(areas?.spotlight.items ?? []).slice(0, 2).map((item) => ({ area: 'spotlight' as const, item })),
-  ];
-  const people = areas?.talents.items ?? [];
-  return (
-    <div className="space-y-3">
-      {open.length > 0 && (
-        <Surface className="p-2">
-          <h2 className="px-2 pb-1 pt-2 font-display text-sm font-semibold tracking-tight">{t('Open to join', 'Terbuka untuk diikuti')}</h2>
-          <ul>{open.map(({ area, item }) => <BoardRow key={`${area}-${item.id}`} area={area} item={item} />)}</ul>
-        </Surface>
-      )}
-      {people.length > 0 && (
-        <Surface className="p-4">
-          <h2 className="font-display text-sm font-semibold tracking-tight">{t('New talents', 'Talent baru')}</h2>
-          <ul className="mt-3 space-y-2.5">
-            {people.map((p) => (
-              <li key={p.id}>
-                <Link href={p.href} className="group flex items-center gap-2.5">
-                  <Avatar className="h-7 w-7">
-                    <AvatarImage src={p.avatar ?? undefined} alt="" />
-                    <AvatarFallback className="text-[10px]">{initials(p.title)}</AvatarFallback>
-                  </Avatar>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium group-hover:underline">{p.title}</span>
-                    {p.meta && <span className="block truncate text-xs text-muted-foreground">{p.meta}</span>}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Surface>
-      )}
-      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-        <Link href="/about" className="hover:underline">{t('About', 'Tentang')}</Link> · <Link href="/contact" className="hover:underline">{t('Help', 'Bantuan')}</Link> · <Link href="/privacy-policy" className="hover:underline">{t('Privacy', 'Privasi')}</Link> · <Link href="/terms-of-service" className="hover:underline">{t('Terms', 'Ketentuan')}</Link> · MasmasIT © 2026
-      </p>
-    </div>
+    <Surface className="py-3">
+      <div className="flex items-center justify-between px-4">
+        <h2 className="font-display text-sm font-semibold tracking-tight">{title}</h2>
+        <Link href={href} className="text-xs font-medium text-primary hover:underline">{t('See all', 'Lihat semua')}</Link>
+      </div>
+      <ul className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-4 pb-1">
+        {items.map((it) => (
+          <li key={it.id} className="w-48 shrink-0">
+            <Link href={it.href} className="flex h-full flex-col gap-2 rounded-md border border-border p-3 transition-colors hover:border-primary/40">
+              {area === 'talents' ? (
+                <Avatar className="h-8 w-8"><AvatarImage src={it.avatar ?? undefined} alt="" /><AvatarFallback className="text-[10px]">{initials(it.title)}</AvatarFallback></Avatar>
+              ) : (
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" aria-hidden /></span>
+              )}
+              <span className="line-clamp-2 text-sm font-medium leading-snug">{it.title}</span>
+              {it.meta && <span className="line-clamp-1 text-xs text-muted-foreground">{it.meta}</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Surface>
   );
 }
 
@@ -296,7 +226,15 @@ function Feed({ filter }: { filter: Filter }) {
   const [override, setOverride] = useState<Record<string, boolean>>({});
   const all = query.data?.activity ?? [];
   const items = filter === 'all' ? all : all.filter((a) => a.area === filter);
+  const areas = query.data?.areas;
   const initiallyLiked = new Set((fetchSpotlightLiked.data ?? []).map((l) => l.build_id));
+  // After the 2nd, 4th, 6th and 8th post, on the "everything" view only.
+  const rails: Record<number, React.ReactNode> = filter === 'all' ? {
+    2: <Rail key="r-jobs" area="jobs" title={t('Open jobs', 'Lowongan terbuka')} href="/app/jobs" items={areas?.jobs.items ?? []} />,
+    4: <Rail key="r-events" area="events" title={t('Upcoming events', 'Event mendatang')} href="/app/events" items={areas?.events.items ?? []} />,
+    6: <Rail key="r-talents" area="talents" title={t('New talents', 'Talent baru')} href="/app/talents" items={areas?.talents.items ?? []} />,
+    8: <Rail key="r-builds" area="spotlight" title={t('Top builds', 'Karya teratas')} href="/app/spotlight" items={areas?.spotlight.items ?? []} />,
+  } : {};
 
   const toggleLove = async (buildId: string) => {
     if (!user) return;
@@ -331,13 +269,22 @@ function Feed({ filter }: { filter: Filter }) {
           <p className="mt-1 text-xs text-muted-foreground">{t('New posts show up here as they are published.', 'Postingan baru muncul di sini begitu dipublikasikan.')}</p>
         </Surface>
       )}
-      {items.map((a) => {
+      {items.map((a, i) => {
         const buildId = a.area === 'spotlight' ? a.id.replace(/^build-/, '') : null;
         const wasLiked = buildId ? initiallyLiked.has(buildId) : false;
         const liked = buildId ? override[buildId] ?? wasLiked : false;
         const likeCount = buildId ? Math.max(0, a.likes + (liked ? 1 : 0) - (wasLiked ? 1 : 0)) : 0;
-        return <Post key={a.id} a={a} liked={liked} likeCount={likeCount} onLove={buildId && user ? () => toggleLove(buildId) : null} />;
+        return (
+          <div key={a.id} className="space-y-3">
+            <Post a={a} liked={liked} likeCount={likeCount} onLove={buildId && user ? () => toggleLove(buildId) : null} />
+            {rails[i + 1]}
+          </div>
+        );
       })}
+
+      <p className="px-1 pb-2 pt-3 text-center text-[11px] text-muted-foreground">
+        <Link href="/about" className="hover:underline">{t('About', 'Tentang')}</Link> · <Link href="/contact" className="hover:underline">{t('Help', 'Bantuan')}</Link> · <Link href="/privacy-policy" className="hover:underline">{t('Privacy', 'Privasi')}</Link> · <Link href="/terms-of-service" className="hover:underline">{t('Terms', 'Ketentuan')}</Link> · MasmasIT © 2026
+      </p>
     </div>
   );
 }
@@ -352,31 +299,30 @@ export default function HomeFeed({ stats }: { stats: HomeStats }) {
   const isAdmin = roles.includes('super_admin') || roles.includes('regional_admin');
   const counts = Object.fromEntries(Object.entries(query.data?.areas ?? {}).map(([k, v]) => [k, v.count])) as Partial<Record<DataEcosystemArea, number>>;
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-2xl space-y-3">
       <MemberCard stats={stats} />
       {!isAdmin && <FeatureGuideCard />}
 
-      {/* phone: the kinds of post become a row of chips above the feed */}
-      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:hidden" role="tablist" aria-label={t('Filter the feed', 'Saring beranda')}>
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            role="tab"
-            aria-selected={filter === f.key}
-            onClick={() => setFilter(f.key)}
-            className={`shrink-0 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${filter === f.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}
-          >
-            {t(f.en, f.id)}
-          </button>
-        ))}
+      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label={t('Filter the feed', 'Saring beranda')}>
+        {FILTERS.map((f) => {
+          const n = f.key === 'all' ? 0 : counts[f.key as DataEcosystemArea] ?? 0;
+          return (
+            <button
+              key={f.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.key}
+              onClick={() => setFilter(f.key)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${filter === f.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+            >
+              <f.icon className="h-3.5 w-3.5" aria-hidden /> {t(f.en, f.id)}
+              {n > 0 && <span className="tnum opacity-70">{n.toLocaleString('id-ID')}</span>}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)_290px]">
-        <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start"><LeftNav filter={filter} onFilter={setFilter} counts={counts} /></aside>
-        <main className="min-w-0"><Feed filter={filter} /></main>
-        <aside className="lg:sticky lg:top-24 lg:self-start"><Board /></aside>
-      </div>
+      <Feed filter={filter} />
     </div>
   );
 }
