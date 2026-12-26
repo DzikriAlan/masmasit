@@ -57,7 +57,7 @@ export function GlobalSearch({ bar = false }: { bar?: boolean } = {}) {
         <button
           onClick={() => setOpen(true)}
           aria-label={t('Search', 'Cari')}
-          className="flex h-9 w-72 items-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted"
+          className="flex h-9 w-full items-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted"
         >
           <Search className="h-4 w-4" />
           <span className="flex-1 truncate text-left">{t('Search', 'Cari')}</span>
