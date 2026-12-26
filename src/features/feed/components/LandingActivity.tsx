@@ -19,7 +19,7 @@ export function LandingActivity() {
   const items = query.data?.activity ?? [];
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden rounded-md border border-border bg-card">
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
         <span className="eyebrow text-muted-foreground">{t('Latest', 'Terbaru')}</span>
         <span className="text-xs text-muted-foreground">{t('Updated every few minutes', 'Diperbarui tiap beberapa menit')}</span>
@@ -48,7 +48,7 @@ export function LandingActivity() {
           {items.map((a) => (
             <li key={a.id}>
               <Link href={a.href} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-foreground/[0.04]">
-                <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${getAreaToneChip(a.area)}`}>
+                <span className={`shrink-0 rounded-md border px-2.5 py-0.5 text-[11px] font-medium ${getAreaToneChip(a.area)}`}>
                   {t(AREA_LABEL[a.area].en, AREA_LABEL[a.area].id)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{a.title}</span>

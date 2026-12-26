@@ -52,7 +52,7 @@ const clipText = (text: string | null | undefined, max: number) => {
 };
 
 const Surface = ({ className = '', children }: { className?: string; children: React.ReactNode }) => (
-  <section className={`rounded-2xl border border-border bg-card ${className}`}>{children}</section>
+  <section className={`rounded-lg border border-border bg-card ${className}`}>{children}</section>
 );
 
 function getCompleteness(profile: ReturnType<typeof useAuth>['profile']) {
@@ -98,15 +98,15 @@ function MemberCard({ stats }: { stats: HomeStats }) {
             <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight">{profile?.full_name ?? t('Member', 'Member')}</p>
             {line && <p className="line-clamp-1 text-sm text-muted-foreground">{line}</p>}
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              {roles.map((r) => <span key={r} className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium capitalize text-primary">{r.replace('_', ' ')}</span>)}
-              {pills.map((x) => <span key={x.label} className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"><span className="tnum font-semibold text-foreground">{x.n}</span> {x.label}</span>)}
+              {roles.map((r) => <span key={r} className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium capitalize text-primary">{r.replace('_', ' ')}</span>)}
+              {pills.map((x) => <span key={x.label} className="rounded-md border border-border px-2 py-0.5 text-[11px] text-muted-foreground"><span className="tnum font-semibold text-foreground">{x.n}</span> {x.label}</span>)}
             </div>
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-wrap gap-1.5">
             {create.map((c) => (
-              <Link key={c.href} href={c.href} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium transition-colors hover:border-primary/40 hover:text-primary">
+              <Link key={c.href} href={c.href} className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-1 text-xs font-medium transition-colors hover:border-primary/40 hover:text-primary">
                 <Plus className="h-3 w-3" aria-hidden /> {c.label}
               </Link>
             ))}
@@ -145,7 +145,7 @@ function LeftNav({ filter, onFilter, counts }: { filter: Filter; onFilter: (f: F
               type="button"
               onClick={() => onFilter(f.key)}
               aria-pressed={active}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors ${active ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+              className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors ${active ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             >
               <f.icon className="h-4 w-4 shrink-0" aria-hidden />
               <span className="flex-1">{t(f.en, f.id)}</span>
@@ -156,7 +156,7 @@ function LeftNav({ filter, onFilter, counts }: { filter: Filter; onFilter: (f: F
       </Surface>
       <Surface className="p-1.5">
         {quick.map((l) => (
-          <Link key={l.href} href={l.href} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+          <Link key={l.href} href={l.href} className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
             <l.icon className="h-4 w-4 shrink-0" aria-hidden /> {l.label}
           </Link>
         ))}
@@ -182,10 +182,10 @@ function Post({ a, liked, likeCount, onLove }: { a: DataEcosystemActivity; liked
       toast.error(t('Could not copy. Copy it from the address bar.', 'Gagal menyalin. Salin dari bilah alamat.'));
     }
   };
-  const iconBtn = 'flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+  const iconBtn = 'flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
 
   return (
-    <article className="rounded-2xl border border-border bg-card">
+    <article className="rounded-lg border border-border bg-card">
       <header className="flex items-center gap-2.5 px-4 pt-3.5">
         <Avatar className="h-8 w-8 shrink-0">
           <AvatarImage src={a.author?.avatar ?? undefined} alt="" />
@@ -195,7 +195,7 @@ function Post({ a, liked, likeCount, onLove }: { a: DataEcosystemActivity; liked
           <p className="truncate text-sm font-semibold">{name}</p>
           {a.author?.headline && <p className="truncate text-xs text-muted-foreground">{a.author.headline}</p>}
         </div>
-        <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+        <span className="flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
           <Icon className="h-3 w-3" aria-hidden /> {t(label.en, label.id)}
         </span>
       </header>
@@ -228,7 +228,7 @@ function BoardRow({ area, item }: { area: DataEcosystemArea; item: DataEcosystem
   const label = AREA_LABEL[area];
   return (
     <li>
-      <Link href={item.href} className="flex items-start gap-2.5 rounded-xl px-2 py-2 transition-colors hover:bg-muted">
+      <Link href={item.href} className="flex items-start gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-muted">
         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" aria-hidden /></span>
         <span className="min-w-0">
           <span className="line-clamp-2 text-sm font-medium leading-snug">{item.title}</span>
@@ -365,7 +365,7 @@ export default function HomeFeed({ stats }: { stats: HomeStats }) {
             role="tab"
             aria-selected={filter === f.key}
             onClick={() => setFilter(f.key)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${filter === f.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}
+            className={`shrink-0 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${filter === f.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}
           >
             {t(f.en, f.id)}
           </button>

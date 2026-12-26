@@ -61,7 +61,7 @@ const Bar = ({ w, strong = false }: { w: string; strong?: boolean }) => (
   <span className={`block h-2 rounded-full ${strong ? 'bg-primary/35' : 'bg-muted'}`} style={{ width: w }} />
 );
 const Tile = ({ className = '', style, children }: { className?: string; style?: React.CSSProperties; children: React.ReactNode }) => (
-  <div className={`rounded-xl border border-border bg-card p-3 shadow-sm ${className}`} style={style}>{children}</div>
+  <div className={`rounded-md border border-border bg-card p-3 shadow-sm ${className}`} style={style}>{children}</div>
 );
 
 /** A real member photo when we have one, the plain person glyph when we do not. */
@@ -119,7 +119,7 @@ function TalentsServicesArt({ avatars }: ArtProps) {
       </div>
       <div className="flex flex-wrap justify-center gap-1.5">
         {['UI/UX', 'Cloud', 'AI', 'Data'].map((c, i) => (
-          <span key={c} className={`rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground ${i % 2 ? 'eco-drift' : ''}`}>{c}</span>
+          <span key={c} className={`rounded-md border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground ${i % 2 ? 'eco-drift' : ''}`}>{c}</span>
         ))}
       </div>
     </div>
@@ -176,7 +176,7 @@ function CommunityArt({ avatars }: ArtProps) {
     <div className="flex w-[360px] max-w-full items-end justify-center gap-6">
       <div className="w-[170px] shrink-0 space-y-2">
         <Tile className="rounded-bl-sm"><div className="space-y-1.5"><Bar w="90%" strong /><Bar w="55%" /></div></Tile>
-        <div className="eco-float ml-auto flex w-fit items-center gap-1 rounded-xl rounded-br-sm bg-primary px-3 py-2.5">
+        <div className="eco-float ml-auto flex w-fit items-center gap-1 rounded-md rounded-br-sm bg-primary px-3 py-2.5">
           {[0, 1, 2].map((d) => <span key={d} className="eco-dot h-1.5 w-1.5 rounded-full bg-white" style={{ animationDelay: `${d * 0.2}s` }} />)}
         </div>
       </div>
@@ -229,7 +229,7 @@ function BentoCard({ card, counts, avatars, order }: { card: Card; counts: Parti
     <Link
       href={card.href}
       style={{ animationDelay: `${order * 60}ms` }}
-      className={`eco-rise group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover ${card.className}`}
+      className={`eco-rise group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover ${card.className}`}
     >
       <div
         aria-hidden
@@ -255,7 +255,7 @@ function BentoCard({ card, counts, avatars, order }: { card: Card; counts: Parti
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-display text-base font-semibold tracking-tight">{t(card.en, card.id)}</h3>
-            {chips.map((chip) => <span key={chip} className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{chip}</span>)}
+            {chips.map((chip) => <span key={chip} className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{chip}</span>)}
           </div>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(card.descEn, card.descId)}</p>
         </div>
@@ -272,7 +272,7 @@ export function LandingEcosystem() {
   return (
     <div>
       <div className="mx-auto mb-12 max-w-2xl text-center">
-        <p className="mx-auto mb-4 inline-flex rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">{t('Ecosystem', 'Ekosistem')}</p>
+        <p className="mx-auto mb-4 inline-flex rounded-md border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">{t('Ecosystem', 'Ekosistem')}</p>
         <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
           {t('Everything an Indonesian IT professional needs.', 'Semua yang dibutuhkan praktisi IT Indonesia.')}
         </h2>
