@@ -35,7 +35,7 @@ Temuan belum diuji di database produksi.
 | K14 | Fitur 6: data tiruan tidak dipakai di kartu. Area yang kosong menampilkan kalimat kosong sendiri. |
 | K15 | Fitur 7: Aktivitas terkini memakai pengelompokan dan warna area yang sama dengan Ekosistem, sumbernya ditambah kursus dan diskusi, dan tampil sebagai daftar terbaru yang statis, bukan marquee vertikal. |
 | K16 | Fitur 7: tulisan "Diperbarui real time" diganti sesuai kenyataan. Data feed sekarang hanya diambil saat halaman dimuat. |
-| K17 | Fitur 8: kecepatan scroll Stories dibuat setengah dari sekarang dan tetap sama berapa pun jumlah kartunya. |
+| K17 | Fitur 8: kecepatan scroll Stories dibuat sepertiga lebih lambat dari awal (10 detik per kartu, awalnya 7,5) dan tetap sama berapa pun jumlah kartunya. |
 
 Keputusan K12 sampai K17 adalah hasil eksplorasi tim dari tiga sumber (community platform, data MasmasIT, tipe user) dan menunggu persetujuan Dzik.
 
@@ -206,7 +206,7 @@ Urutan 3 (fitur 2 sampai 5, kode project dipakai dulu):
 - **E16** (K11): impor dan ekspor CSV dan Excel sudah ada. Pekerjaan yang tersisa hanya memeriksa cakupan admin.
 - **E17** (U12, K12 sampai K14): ubah susunan `ecosystem` dan `EcosystemPreview` di `src/app/page.tsx`. Pakai komponen dan token warna yang sudah ada (`wash-neutral`, `tones`). Jumlah dan baris terbaru diambil lewat pola `useFeedHomeControllers` dan layanan yang sudah ada. Data contoh (`opportunities`, `demoTalents`) tidak lagi dipakai di kartu. Tanpa dependency baru.
 - **E18** (U13, K15, K16): ubah section Aktivitas terkini di `src/app/page.tsx` menjadi daftar statis. Tambah sumber kursus dan diskusi di `feedServices`. Ganti tulisan "Diperbarui real time" sesuai kenyataan.
-- **E19** (U14, K17): tambah kelas `animate-marquee-slow` di `globals.css` dan pakai hanya di `TestimonialMarquee`, dengan durasi 15 detik per kartu (`style={{ animationDuration }}` dari jumlah kartu). Dengan 6 kartu hasilnya 90 detik, setengah kecepatan sekarang. Marquee lain tidak berubah. Angka 15 detik bisa disetel setelah dilihat.
+- **E19** (U14, K17): tambah kelas `animate-marquee-slow` di `globals.css` dan pakai hanya di `TestimonialMarquee`, dengan durasi 10 detik per kartu (`style={{ animationDuration }}` dari jumlah kartu). Dengan 6 kartu hasilnya 60 detik, awalnya 45. Marquee lain tidak berubah. Angkanya bisa disetel lagi setelah dilihat.
 
 Rollback: setiap migration disertai SQL pembalik. E9 tidak bisa dibalik setelah ada baris dengan kode 0.
 
@@ -255,7 +255,7 @@ Semua E1 sampai E19 sudah dikerjakan di kode dan lolos `tsc`, `next build`, dan 
 - E15: Dasbor member sekarang berisi profil, aktivitas terbaru, dan peluang di bagian atas.
 - E16: impor dan ekspor CSV dan Excel loker sudah ada. Cakupan untuk admin belum diperiksa.
 - E17 dan E18: halaman utama memakai endpoint publik `/api/v1/public/ecosystem` (jumlah dan beberapa judul terbaru, di-cache 60 detik). Data contoh dan marquee per kartu dihapus.
-- E19: durasi marquee Stories 15 detik per kartu.
+- E19: durasi marquee Stories 10 detik per kartu.
 - Env Vercel `TELEGRAM_ADMIN_IDS` (E4) tidak bisa diubah dari kode. Hanya Mas Tri dan Dzik yang boleh ada di sana.
 - Syarat baca materi (S2) juga memakai saklar `app_settings.lms_fee_active`: bila mati, semua modul terbaca.
 

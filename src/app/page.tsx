@@ -411,7 +411,7 @@ type MarqueeCard = { key: string; photo: string; text: string | null; quote: boo
 const MARQUEE_MIN_CARDS = 6;
 
 /** How long one card takes to scroll past. Higher is slower. */
-const MARQUEE_SECONDS_PER_CARD = 15;
+const MARQUEE_SECONDS_PER_CARD = 10;
 
 function TestimonialMarquee() {
   const { t } = useLang();
@@ -442,7 +442,7 @@ function TestimonialMarquee() {
 
   return (
     <div className="marquee-fade -mx-4 overflow-hidden sm:-mx-6 lg:-mx-8">
-      {/* Seconds per card, so the speed is the same with 6 cards or 20. 15 s is half the old pace (45 s for 6 cards). */}
+      {/* Seconds per card, so the speed is the same with 6 cards or 20. 10 s is a third slower than the old pace of 7.5 s per card (45 s for 6 cards). */}
       <div
         className="animate-marquee flex w-max gap-5 px-4 sm:gap-6 sm:px-6 lg:px-8"
         style={{ animationDuration: `${half.length * MARQUEE_SECONDS_PER_CARD}s` }}
