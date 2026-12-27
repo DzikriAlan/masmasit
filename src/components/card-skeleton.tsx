@@ -60,7 +60,7 @@ export function CardGridSkeleton({
   );
 }
 
-/** Row-shaped placeholder for list layouts (Discussions, Team Builder). */
+/** Row-shaped placeholder for list layouts (Team Builder). */
 export function RowSkeleton({ count = 5 }: Readonly<{ count?: number }>) {
   return (
     <div className="flex flex-col gap-3">

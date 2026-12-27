@@ -54,8 +54,6 @@ export type AdminModerationType =
   | 'projects'
   | 'courses'
   | 'events'
-  | 'discussions'
-  | 'replies'
   | 'builds'
   | 'spotlight';
 
@@ -64,11 +62,10 @@ export interface DataAdminModeration {
   type: AdminModerationType;
   id: string;
   title: string;
-  /** Parent discussion title for replies, region name for events. */
+  /** Region name for events. */
   context: string | null;
   author: string | null;
   created_at: string;
-  is_featured?: boolean;
   promoted_to_spotlight?: boolean;
 }
 
@@ -339,8 +336,6 @@ export interface DataAdminUserActivity {
   event_rsvps: number;
   bookings_as_talent: number;
   bookings_as_client: number;
-  discussions: number;
-  discussion_comments: number;
   builds: number;
   build_likes: number;
   teams_owned: number;
@@ -348,7 +343,6 @@ export interface DataAdminUserActivity {
   team_collabs: number;
   agencies_owned: number;
   articles: number;
-  messages_sent: number;
   experiences: number;
   skills: number;
   total_records: number;

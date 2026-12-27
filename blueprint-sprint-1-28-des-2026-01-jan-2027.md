@@ -14,6 +14,15 @@ Temuan belum diuji di database produksi.
 6. Redesign section Ekosistem di landing page masmasit.online
 7. Redesign section Aktivitas terkini di landing page masmasit.online
 8. Kecepatan scroll cerita "Loved by the community"
+9. Beranda hanya untuk postingan, header diganti pembuat postingan
+10. Postingan panjang: read more dan see less, penyaring label, dan tampilan gambar
+11. Data lewat penyaring postingan, dengan tampilan baru ala LinkedIn
+12. Hapus fitur Pesan
+13. Responsif mobile yang rapi
+14. Pengaturan seperti Instagram
+15. Sudut tajam tetapi tidak terlalu tajam
+16. Profil seperti LinkedIn dan pembuatan postingan semua jenis
+17. Hapus fitur Diskusi beserta database-nya
 
 ## Keputusan
 
@@ -38,6 +47,15 @@ Temuan belum diuji di database produksi.
 | K17 | Fitur 8: kecepatan scroll Stories sedikit lebih lambat dari awal (8 detik per kartu, awalnya 7,5) dan tetap sama berapa pun jumlah kartunya. |
 | K18 | Fitur 6 (revisi setelah ditinjau Dzik): Ekosistem berupa bento bergaya blayer.id. Kartu bergaris tipis, kanvas titik dengan cahaya lembut, gambar mini-UI pucat yang bergerak pelan, lalu ikon, judul, dan satu kalimat. Satu warna aksen (primary MasmasIT). Jumlah muncul hanya bila di atas nol. Isi gambar bukan data. Ada kilatan lembut yang menyapu dan bintang kecil yang berkedip. Kartu Diskusi & member satu kolom di tengah. Foto di gambar adalah foto member asli. |
 | K19 | Fitur 4 (beranda, direvisi): Beranda member untuk jaringan kerja, dengan susunan sendiri, bukan salinan situs lain. Bilah kartu member di atas, kolom kiri untuk memilih jenis postingan (jumlah hanya bila di atas nol), umpan di tengah (penulis, ringkasan, Suka berbentuk love, Bagikan), dan papan "Terbuka untuk diikuti" serta talent baru di kanan. Tanpa Stories atau avatar besar. Sidebar aplikasi dihapus dan tidak ada bilah atas. Isi sidebar lama dibagi ke kolom kiri dan kanan beranda: kiri berisi pencarian, lonceng, penyaring postingan, Utama, dan Produk; kanan berisi papan "Terbuka untuk diikuti", talent baru, Ekosistem, Komunitas, Kelola (sesuai peran), serta Pengaturan, bahasa, dan Keluar. Di HP kolom itu terlipat, jenis postingan jadi chip, dan semua tautan ada di tab Menu pada bar bawah. Halaman lain hanya punya tombol kembali ke Beranda. Isi hanya dari data nyata, blok kosong disembunyikan. |
+| K20 | Fitur 9: header di atas beranda (kartu member) dihapus dan diganti pembuat postingan. Di bawah umpan tidak ada section lain. Kolom kiri dan kanan beranda tetap ada. |
+| K21 | Fitur 10: postingan pendek tidak bereaksi saat diklik. Postingan panjang punya "read more" bertahap dan "see less". Judul bukan tautan. Label penyaring bergulir horizontal di atas umpan. Tombol buka tautan di pojok kanan bawah tiap postingan. Gambar hanya pada Spotlight, tata letaknya mengikuti LinkedIn. |
+| K22 | Fitur 11: data dibuka lewat penyaring postingan. Halaman pengelola data tetap ada dengan desain baru ala LinkedIn. Data tanpa jenis postingan tampil di kolom kiri beranda. Daftar orang dan profil dikecualikan. |
+| K23 | Fitur 12: fitur Pesan dihapus beserta tabelnya di database. |
+| K24 | Fitur 13: semua halaman rapi dan ramah mobile pada lebar 390 px. |
+| K25 | Fitur 14: Pengaturan mengikuti Instagram, dengan nama grup yang jelas dan sesuai isinya. |
+| K26 | Fitur 15: radius 6 px untuk kartu, tombol, kolom isian, dan chip, 4 px untuk elemen kecil, di seluruh aplikasi. Avatar tetap bulat. |
+| K27 | Fitur 16: daftar orang, profil, dan detail profil sama 100% dengan LinkedIn tanpa fitur koneksi. Pembuatan postingan punya lima jenis: Spotlight, Proyek, Lowongan, Event, Kursus. |
+| K28 | Fitur 17: fitur Diskusi dihapus beserta tabel `discussions` dan `discussion_comments`, karena datanya 0. |
 
 Keputusan K12 sampai K19 adalah hasil eksplorasi tim dari tiga sumber (community platform, data MasmasIT, tipe user) dan menunggu persetujuan Dzik.
 
@@ -72,6 +90,18 @@ Keputusan K12 sampai K19 adalah hasil eksplorasi tim dari tiga sumber (community
 - **Fitur 6 dan 7 (landing page):** section Ekosistem berisi 7 kartu (Lowongan, Proyek, Talent, Belajar, Event, Layanan, Komunitas) dan tiap kartu punya marquee sendiri, jadi ada sekitar 6 sampai 7 marquee berjalan sekaligus. Komentar di `globals.css` menyebut marquee membebani browser dalam aplikasi iOS (WhatsApp, Instagram) sampai halaman tampil setengah kosong. Beberapa area platform tidak muncul di Ekosistem: Spotlight, Diskusi, Team Builder, Artikel, dan case study. Isi kartu Lowongan dan Talent masih berupa data contoh di kode (`opportunities`, `demoTalents`), sedangkan kursus dan event sudah dari database. Feed Aktivitas terkini berasal dari 4 sumber (lowongan, proyek, build, event), dibaca sekali saat halaman dimuat tanpa polling atau langganan data langsung, sehingga tulisan "Diperbarui real time" tidak sesuai kenyataan.
 - **Fitur 8:** marquee Stories memakai kelas `animate-marquee` yang berdurasi tetap 45 detik untuk separuh lebar baris. Kelas yang sama dipakai marquee lain di halaman. Akibatnya makin banyak kartu talent, makin cepat geraknya, karena durasi tetap sedangkan jaraknya bertambah.
 - **Data yang belum bisa saya periksa:** jumlah isi nyata di database produksi (lowongan, kursus, event, member). Tidak ada akses ke database itu dari sini.
+
+### Temuan Inspect fitur 9 sampai 17
+
+- **Pesan (fitur 12):** halaman `/app/pesan`, folder `src/features/messages` (kotak masuk, lampiran, lencana belum dibaca, controller, service), migration 007, 016, dan 029b (tabel pesan, trigger notifikasi pesan, lampiran), dan tab Pesan di navigasi.
+- **Diskusi (fitur 17):** halaman `/app/discussions`, folder `src/features/discussions`, tabel `discussions` dan `discussion_comments` (migration 015), dan sebutan di pencarian, moderasi admin, aktivitas pengguna di admin, sitemap, footer, halaman About, penyaring beranda, dan kartu Ekosistem. Jumlah diskusi di production 0.
+- **Radius (fitur 15):** token `--radius` 0,5 rem dan `--radius-xl` 0,75 rem di `globals.css`. Kelas `rounded-lg` memakai `--radius`, `rounded-md` dikurangi 2 px, `rounded-sm` dikurangi 4 px.
+- **Halaman daftar (fitur 11):** ada halaman daftar atau kartu untuk lowongan, proyek, kursus, event, talent, agency, layanan, Spotlight, Builds, direktori member, Discover, Team Builder, Team Collabs, dan studi kasus.
+- **Profil dan orang (fitur 16):** `DirectoryList`, `DirectoryDetail`, `ProfileForm`, dan `TalentsList`. Data profil yang ada: bio, lokasi, skill (`user_skills`), dan pengalaman (tabel `experiences`). Data pendidikan dan lisensi tidak ada.
+- **Form pembuatan (fitur 16):** `ProjectsPostForm` (proyek), `PostJob` dan `JobsPostingFields` (lowongan), `EventsCreateForm` (event), pembuat Spotlight di `SpotlightList`, dan pengeditan kursus di `features/coach`.
+- **Pengaturan (fitur 14):** `/app/settings` sekarang memakai `DashboardOverview view="settings"`, dan profil serta kata sandi ada di `ProfileForm` dan `ChangePasswordCard`.
+- **Gambar (fitur 10):** hanya `builds` yang punya kolom gambar (`image_urls`, maksimal 4).
+- **Teks panjang (fitur 10):** sudah ada komponen `src/components/expandable-text.tsx`.
 
 ### Sumber eksplorasi untuk fitur 6 dan 7
 
@@ -177,6 +207,15 @@ U2 sampai U6 dan U9 sampai U14 belum punya sumber dari aplikasi serupa, jadi tet
 | U12 | K12, K13, K14 | Fitur 6: section Ekosistem bergaya bento, tiga kelompok (Peluang, Belajar, Komunitas). Satu area per kelompok berukuran lebih besar. Tiap kartu menampilkan nama area, jumlah data, 2 sampai 3 baris terbaru, dan tautan ke area itu. Area kosong menampilkan kalimat sendiri, bukan kartu kosong. |
 | U13 | K15, K16 | Fitur 7: kartu "Aktivitas terkini" berisi baris angka ringkasan (hanya bila ada angka bernilai), lalu daftar terbaru dengan penanda warna area yang sama dengan Ekosistem. Diam, tanpa marquee vertikal. Tulisan status sesuai kenyataan, misalnya "Diperbarui berkala". |
 | U14 | K17 | Fitur 8: Stories tetap berupa baris kartu potret, hanya geraknya yang lebih lambat dan sama kecepatannya berapa pun jumlah kartu. |
+| U15 | K20 | Fitur 9: bagian atas beranda berupa kotak "Mulai postingan" dengan avatar kecil, kolom tulis, dan pilihan jenis (Spotlight, Proyek, Lowongan, Event, Kursus). Tidak ada kartu member dan tidak ada section di bawah umpan. Kolom kiri dan kanan tetap. |
+| U16 | K21 | Fitur 10: deretan label bergulir horizontal di atas umpan (Semua, Lowongan, Proyek, Kursus, Event, Karya). Postingan: penulis, waktu, judul bukan tautan, isi terpotong 3 baris dengan "read more" bertahap (sekitar 10 baris per tahap) dan "see less", gambar sesuai aturan LinkedIn, love dan bagikan, serta tombol buka tautan di pojok kanan bawah. |
+| U17 | K22 | Fitur 11: halaman pengelola data (pelamar, kelola agency, dashboard coach) didesain ulang ala media sosial LinkedIn. Data tanpa jenis postingan (agency, layanan, Team Builder, Team Collabs, studi kasus, artikel) tampil di kolom kiri beranda. |
+| U18 | K23 | Fitur 12: menu, tab, dan lencana Pesan tidak ada lagi di mana pun. |
+| U19 | K24 | Fitur 13: tiap halaman pada 390 px tanpa scroll ke samping, teks terbaca, tombol mudah ditekan. |
+| U20 | K25 | Fitur 14: Pengaturan berupa daftar bergrup. Desktop: menu di kiri, isi di kanan. HP: daftar dulu, lalu halaman rincian dengan tombol kembali. Isi: Ubah profil, Notifikasi, Akun dan keamanan, Bahasa, Panel peran, Ringkasan aktivitas, Keluar. Nama grup dibuat jelas dan sesuai isi menunya. |
+| U21 | K26 | Fitur 15: semua kartu, tombol, kolom isian, dan chip 6 px, elemen kecil 4 px, avatar bulat. |
+| U22 | K27 | Fitur 16: daftar orang dan detail profil ala LinkedIn: foto latar, foto profil, nama, headline, ringkasan, pengalaman, skill, dan aktivitas di dekat bagian atas. Bagian yang datanya belum ada tidak tampil. Tanpa tombol koneksi. |
+| U23 | K27 | Fitur 16: pembuatan postingan berupa jendela dialog. Pemilih jenis di atas (Spotlight, Proyek, Lowongan, Event, Kursus), kolom isian mengikuti form masing-masing, tampilan ala media sosial LinkedIn. |
 
 ## E (Software engineer)
 
@@ -209,6 +248,16 @@ Urutan 3 (fitur 2 sampai 5, kode project dipakai dulu):
 - **E17** (U12, K12 sampai K14): ubah susunan `ecosystem` dan `EcosystemPreview` di `src/app/page.tsx`. Pakai komponen dan token warna yang sudah ada (`wash-neutral`, `tones`). Jumlah dan baris terbaru diambil lewat pola `useFeedHomeControllers` dan layanan yang sudah ada. Data contoh (`opportunities`, `demoTalents`) tidak lagi dipakai di kartu. Tanpa dependency baru.
 - **E18** (U13, K15, K16): ubah section Aktivitas terkini di `src/app/page.tsx` menjadi daftar statis. Tambah sumber kursus dan diskusi di `feedServices`. Ganti tulisan "Diperbarui real time" sesuai kenyataan.
 - **E19** (U14, K17): tambah kelas `animate-marquee-slow` di `globals.css` dan pakai hanya di `TestimonialMarquee`, dengan durasi 8 detik per kartu (`style={{ animationDuration }}` dari jumlah kartu). Dengan 6 kartu hasilnya 48 detik, awalnya 45. Marquee lain tidak berubah.
+- **E20** (U15, K20): di `HomeFeed`, ganti `MemberCard` dengan pembuat postingan, dan hilangkan kartu panduan fitur dan semua blok di bawah umpan. Kolom kiri dan kanan tetap.
+- **E21** (U16, K21): tahap-tahap "read more" dan "see less" memakai atau memperluas `expandable-text.tsx`. Gambar Spotlight ditambah ke data aktivitas (`image_urls`, maksimal 4) lalu dirender dengan aturan satu, dua, tiga, dan empat atau lebih gambar. Judul menjadi teks biasa dan tombol buka tautan ditambah di pojok kanan bawah.
+- **E22** (U17, K22): alamat halaman daftar lama dialihkan ke beranda dengan penyaring yang sesuai (parameter di alamat). Halaman pengelola didesain ulang. Data tanpa jenis postingan ditambah ke kolom kiri beranda.
+- **E23** (U18, K23): hapus `src/features/messages`, `/app/pesan`, tab dan menunya, lencana, API pesan, serta notifikasi pesan. Migration baru menghapus tabel pesan, lampiran, dan trigger terkait.
+- **E24** (U19, K24): periksa tiap halaman pada 390 px dan perbaiki yang melebar atau berantakan.
+- **E25** (U20, K25): pecah `/app/settings` menjadi daftar grup dengan halaman rincian, dengan menu kiri di desktop.
+- **E26** (U21, K26): ubah token `--radius`, `--radius-xl`, dan `--radius-2xl` di `globals.css` supaya `rounded-lg` jadi 6 px dan `rounded-md` 4 px, lalu rapikan kelas `rounded-xl`, `rounded-2xl`, dan `rounded-full` yang masih dipakai untuk kartu, tombol, dan chip.
+- **E27** (U22, K27): tulis ulang `DirectoryList`, `DirectoryDetail`, dan tampilan profil dengan susunan LinkedIn, dari `profiles`, `experiences`, dan `user_skills`.
+- **E28** (U23, K27): dialog pembuatan postingan memakai form yang sudah ada (`ProjectsPostForm`, `PostJob`, `EventsCreateForm`, pembuat Spotlight, dan form kursus di fitur coach).
+- **E29** (K28): hapus `src/features/discussions`, `/app/discussions`, penyaring dan kartu Diskusi, serta sebutan di pencarian, moderasi admin, aktivitas pengguna, sitemap, footer, dan About. Migration baru menghapus `discussions`, `discussion_comments`, beserta policy dan trigger-nya.
 
 Rollback: setiap migration disertai SQL pembalik. E9 tidak bisa dibalik setelah ada baris dengan kode 0.
 
@@ -238,6 +287,15 @@ Rollback: setiap migration disertai SQL pembalik. E9 tidak bisa dibalik setelah 
 | Q20 | K13 | agent-browser | Di HP terlemah dan aplikasi iOS (WhatsApp atau Instagram), halaman tidak setengah kosong dan tidak patah-patah. |
 | Q21 | U13, K16 | agent-browser | Aktivitas terkini menampilkan 5 jenis sumber bila ada, kosong menampilkan kalimat sendiri, dan tidak ada tulisan "real time" yang tidak benar. |
 | Q22 | U14, K17 | agent-browser | Kecepatan Stories sedikit lebih lambat dari awal dan tetap sama dengan 6 maupun 20 kartu. Dengan reduced motion tetap terbaca. |
+| Q23 | U15 | agent-browser | Beranda tanpa kartu member dan tanpa section di bawah umpan. Kolom kiri dan kanan masih ada. |
+| Q24 | U16 | agent-browser | Postingan pendek: klik tidak terjadi apa-apa. Postingan panjang: "read more" bertahap lalu "see less" kembali ke awal. Label menyaring umpan. Tombol buka tautan membuka tujuan yang benar. Gambar 1, 2, 3, dan 4 atau lebih tampil sesuai aturan. |
+| Q25 | U17 | agent-browser | Alamat daftar lama mengarah ke beranda dengan penyaring yang sesuai. Halaman pengelola tampil dengan desain baru. |
+| Q26 | U18 | integration | Tabel pesan tidak ada. Tidak ada tautan atau lencana Pesan. Tidak ada galat saat membuka halaman lain. |
+| Q27 | U19 | agent-browser | 390 px di semua halaman: tanpa scroll ke samping. |
+| Q28 | U20 | agent-browser | Pengaturan di desktop dan HP sesuai susunan, tombol kembali bekerja. |
+| Q29 | U21 | agent-browser | Sudut kartu, tombol, dan chip 6 px. Avatar bulat. |
+| Q30 | U22, U23 | agent-browser | Profil dan daftar orang tampil tanpa bagian kosong. Dialog membuat tiap dari lima jenis postingan dengan kolom isian yang benar. |
+| Q31 | K28 | integration | Tabel diskusi tidak ada dan tidak ada tautan Diskusi yang rusak. |
 
 Contoh perilaku Q1 sampai Q22 disepakati sebelum E dikerjakan. Pekerjaan selesai bila semua E jadi, semua Q hijau dengan output asli, dan Dzik menyetujui rilis.
 
@@ -272,6 +330,14 @@ Semua E1 sampai E19 sudah dikerjakan di kode dan lolos `tsc`, `next build`, dan 
   - Fitur 5: banyak loker masuk dari satu file tanpa isian yang salah.
   - Fitur 6 dan 7: tampilan disetujui Dzik.
   - Fitur 8: kecepatan nyaman dibaca, disetujui Dzik.
+  - Fitur 9 sampai 17: tampilan dan hasilnya disetujui Dzik.
+
+## Status fitur 9 sampai 17
+
+Kode fitur 9 sampai 17 sudah dikerjakan di branch `stg` (type check, 74 tes, dan build lolos).
+
+- Selesai: beranda hanya postingan dengan kotak buat postingan, filter label, teks bertahap, gambar Spotlight, tombol buka tautan (9, 10); data lewat filter dan kolom kiri (11); Messages dan Discussions dihapus dari kode (12, 17); Pengaturan gaya Instagram (14); radius 6 px satu token (15); daftar orang dan detail profil gaya LinkedIn, dialog buat postingan 5 jenis (16).
+- Belum: migrasi 045, 046, 047 belum dijalankan di database mana pun (047 menghapus tabel pesan dan diskusi, tidak bisa dibalik). Halaman pengelola (pelamar, kelola agency, dashboard coach) belum didesain ulang dan audit 390 px untuk semua halaman belum dilakukan (11, 13). Tampilan setelah login belum saya lihat langsung.
 
 ## Menunggu
 

@@ -38,7 +38,7 @@ export interface Feed {
   data: DataFeed[] | null;
 }
 
-export type DataEcosystemArea = 'jobs' | 'projects' | 'talents' | 'services' | 'learn' | 'events' | 'spotlight' | 'discussions' | 'members';
+export type DataEcosystemArea = 'jobs' | 'projects' | 'talents' | 'services' | 'learn' | 'events' | 'spotlight' | 'members';
 
 export interface DataEcosystemItem {
   id: string;
@@ -61,6 +61,8 @@ export interface DataEcosystemActivity extends DataEcosystemItem {
   author: DataEcosystemAuthor | null;
   excerpt: string | null;
   likes: number;
+  images: string[];
+  link: string | null;
 }
 
 /** Landing page and member home: a count per area, the latest rows, real avatars, and the newest activity. */

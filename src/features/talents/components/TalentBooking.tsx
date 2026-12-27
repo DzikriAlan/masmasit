@@ -147,11 +147,6 @@ export default function TalentBooking() {
                   {talent.linkedin_url && <a href={talent.linkedin_url} target="_blank" rel="noreferrer"><Button variant="outline" size="sm" className="gap-2"><LinkIcon className="h-3.5 w-3.5" /> LinkedIn</Button></a>}
                   {talent.whatsapp && <a href={`https://wa.me/${talent.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer"><Button variant="outline" size="sm" className="gap-2"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</Button></a>}
                   {talent.calendly_url && <a href={talent.calendly_url} target="_blank" rel="noreferrer"><Button variant="outline" size="sm" className="gap-2"><CalendarClock className="h-3.5 w-3.5" /> Calendly</Button></a>}
-                  {user && (
-                    <Link href={`/app/pesan?to=${talent.id}`}>
-                      <Button variant="outline" size="sm" className="gap-2"><Send className="h-3.5 w-3.5" /> {t('Chat', 'Chat')}</Button>
-                    </Link>
-                  )}
                 </div>
               </div>
             </div>

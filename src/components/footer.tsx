@@ -44,7 +44,6 @@ export function Footer() {
     {
       title: t('Community', 'Komunitas'),
       links: [
-        { href: '/app/discussions', label: t('Discussions', 'Diskusi') },
         { href: '/app/directory', label: t('Members', 'Member') },
         { href: '/app/builds', label: 'Builds' },
         { href: '/app/events', label: 'Events' },

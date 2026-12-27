@@ -3,13 +3,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Briefcase, Globe, Home, LogOut, Menu, MessageCircle, Settings, Users } from 'lucide-react';
+import { ArrowLeft, Briefcase, Globe, Home, LogOut, Menu, Settings, Users } from 'lucide-react';
 
 import { useAuth } from '@/components/auth-provider';
-import { SECTIONS } from '@/components/dashboard-shell';
+import { SECTIONS } from '@/components/nav-sections';
 import { useLang } from '@/components/language-provider';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { MessagesUnreadBadge } from '@/features/messages/components/MessagesUnreadBadge';
 import { cn } from '@/shared/lib/utils';
 
 /* Signed-in layout without a top bar or a sidebar. The old sidebar's links are
@@ -20,7 +19,6 @@ const TABS = [
   { href: '/app/dashboard', icon: Home, en: 'Home', id: 'Beranda' },
   { href: '/app/directory', icon: Users, en: 'Members', id: 'Member' },
   { href: '/app/jobs', icon: Briefcase, en: 'Jobs', id: 'Lowongan' },
-  { href: '/app/pesan', icon: MessageCircle, en: 'Messages', id: 'Pesan' },
 ] as const;
 
 export function useVisibleSections() {
@@ -110,12 +108,12 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
       <main className="flex-1 pb-16 md:pb-0">{children}</main>
 
       {/* phone: tabs at the bottom; Menu opens every link of the old sidebar */}
-      <nav aria-label={t('Main', 'Utama')} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card md:hidden">
+      <nav aria-label={t('Main', 'Utama')} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card md:hidden">
         {TABS.map((tab) => {
           const active = isActive(tab.href);
           return (
             <Link key={tab.href} href={tab.href} aria-current={active ? 'page' : undefined} className={cn('flex flex-col items-center gap-0.5 py-2 text-[10px]', active ? 'text-primary' : 'text-muted-foreground')}>
-              <span className="relative"><tab.icon className="h-5 w-5" aria-hidden />{tab.href === '/app/pesan' && <MessagesUnreadBadge className="absolute -right-2.5 -top-1.5" />}</span>
+              <tab.icon className="h-5 w-5" aria-hidden />
               {t(tab.en, tab.id)}
             </Link>
           );

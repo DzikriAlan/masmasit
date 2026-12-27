@@ -19,7 +19,6 @@ import { useLang } from '@/components/language-provider';
 import { signedOutState } from '@/shared/lib/browse-gate';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { ShareButton } from '@/components/share-button';
 import { TONE_CHIP, toneOf } from '@/shared/lib/tones';
 import { cn } from '@/shared/lib/utils';
 
@@ -153,7 +152,7 @@ export default function DirectoryList() {
 
   return (
     <AppShell>
-      <div className="page-container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-container mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
         <PageHeader
           eyebrow={t('Ecosystem · Community', 'Ekosistem · Komunitas')}
           tone={toneOf('directory')}
@@ -175,56 +174,35 @@ export default function DirectoryList() {
             <CardGridSkeleton count={6} chips={3} lines={2} />
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
                 {paged.items.map((member) => (
-                  <Link
-                    key={member.id}
-                    href={`/app/directory/${member.id}`}
-                    className="group flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-[var(--shadow-card-hover)]"
-                  >
-                    <div className="flex items-start gap-3">
-                      <Avatar className="h-12 w-12 shrink-0">
+                  <li key={member.id}>
+                    <Link href={`/app/directory/${member.id}`} className="group flex min-w-0 items-start gap-3 p-4 transition-colors hover:bg-muted/50">
+                      <Avatar className="h-14 w-14 shrink-0">
                         {member.avatarUrl && <AvatarImage src={member.avatarUrl} alt="" />}
                         <AvatarFallback className={TONE_CHIP[toneOf('directory')]}>{member.initial}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="min-w-0 flex-1 truncate font-semibold group-hover:underline">{member.name}</h3>
-                          {member.isTalent && (
-                            <Badge variant="outline" className={cn('shrink-0 text-[11px]', TONE_CHIP[toneOf('talents')])}>
-                              {t('Talent', 'Talent')}
-                            </Badge>
-                          )}
-                          <ShareButton compact url={`/app/directory/${member.id}`} title={`${member.name} — MasmasIT`} className="-my-1.5 -mr-2" />
+                          <h3 className="min-w-0 truncate font-semibold group-hover:underline">{member.name}</h3>
+                          {member.isTalent && <Badge variant="outline" className={cn('shrink-0 text-[11px]', TONE_CHIP[toneOf('talents')])}>Talent</Badge>}
                         </div>
+                        {member.status && <p className="truncate text-sm">{member.status}</p>}
                         {member.location && (
-                          <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
-                            <MapPin className="h-3 w-3 shrink-0" />
-                            {member.location}
-                          </p>
+                          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="h-3 w-3 shrink-0" />{member.location}</p>
+                        )}
+                        {member.bio && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{member.bio}</p>}
+                        {member.skills.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {member.skills.map((skill) => <Badge key={skill} variant="secondary" className="text-[11px]">{skill}</Badge>)}
+                            {member.extraSkills > 0 && <Badge variant="outline" className="text-[11px]">+{member.extraSkills}</Badge>}
+                          </div>
                         )}
                       </div>
-                    </div>
-
-                    {member.bio && (
-                      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground text-pretty">{member.bio}</p>
-                    )}
-
-                    {member.skills.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {member.skills.map((skill) => (
-                          <Badge key={skill} variant="secondary" className="text-[11px]">{skill}</Badge>
-                        ))}
-                        {member.extraSkills > 0 && (
-                          <Badge variant="outline" className="text-[11px]">+{member.extraSkills}</Badge>
-                        )}
-                      </div>
-                    )}
-
-                    {member.status && <p className="mt-auto pt-4 text-xs text-muted-foreground">{member.status}</p>}
-                  </Link>
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
               <Pager {...paged.pager} />
             </>
           )}

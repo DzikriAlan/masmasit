@@ -20,7 +20,6 @@ export default function manifest(): MetadataRoute.Manifest {
     // Long-press on the home-screen icon. Android only: iOS ignores shortcuts.
     shortcuts: [
       { name: 'Dashboard', url: '/app/dashboard' },
-      { name: 'Pesan', url: '/app/pesan' },
       { name: 'Jobs', url: '/app/jobs' },
     ],
   };

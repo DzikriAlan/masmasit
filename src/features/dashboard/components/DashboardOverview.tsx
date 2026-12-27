@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
 import { useDashboardControllers } from '@/features/dashboard/controllers/dashboardControllers';
+import { SettingsView } from '@/features/dashboard/components/SettingsView';
 import HomeFeed from '@/features/dashboard/components/HomeFeed';
 import { friendlyError } from '@/shared/lib/friendlyError';
 import { loginHref } from '@/shared/lib/utils';
@@ -157,23 +158,13 @@ export default function DashboardOverview({ view = 'home' }: { view?: 'home' | '
         )}
 
         {view === 'home' ? (
-          <HomeFeed stats={stats} />
+          <HomeFeed />
         ) : (
-          <>
-        <h1 className="mb-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t('Settings', 'Pengaturan')}</h1>
-        <p className="mb-6 text-sm text-muted-foreground">{t('Your account tools, role panels and activity summary.', 'Alat akun, panel peran, dan ringkasan aktivitasmu.')}</p>
-
-        <div className="mb-8 flex flex-wrap gap-2">
-          {[...roleShortcuts, { show: true, href: '/app/profile', icon: Settings, label: t('Edit profile', 'Ubah profil') }, { show: true, href: '/app/activity', icon: Activity, label: t('My activity', 'Aktivitas saya') }, { show: true, href: '/app/case-studies', icon: FileText, label: t('Case studies', 'Studi kasus') }]
-            .filter((l) => l.show)
-            .map((l) => (
-              <Link key={l.href} href={l.href}>
-                <Button variant="outline" className="gap-2"><l.icon className="h-4 w-4" /> {l.label}</Button>
-              </Link>
-            ))}
-        </div>
-
-        <h2 className="mb-4 font-display text-xl font-semibold tracking-tight">{t('Your activity summary', 'Ringkasan aktivitasmu')}</h2>
+          <SettingsView
+            roleLinks={roleShortcuts.filter((l) => l.show)}
+            summary={
+              <>
+        
 
         {/* Stats Cards */}
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -508,7 +499,9 @@ export default function DashboardOverview({ view = 'home' }: { view?: 'home' | '
           </Card>
         </div>
 
-          </>
+              </>
+            }
+          />
         )}
       </div>
     </AppShell>

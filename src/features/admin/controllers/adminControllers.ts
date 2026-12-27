@@ -437,7 +437,6 @@ export const useAdminModerationControllers = (payload: PayloadGetAdminModeration
   const invalidateModeration = (type: AdminModerationType) => {
     queryClient.invalidateQueries({ queryKey: ['adminModeration'] });
     queryClient.invalidateQueries({ queryKey: ['adminAuditLogs'] });
-    if (type === 'discussions' || type === 'replies') queryClient.invalidateQueries({ queryKey: ['discussions'] });
     if (type === 'builds' || type === 'spotlight') {
       queryClient.invalidateQueries({ queryKey: ['builds'] });
       queryClient.invalidateQueries({ queryKey: ['spotlight'] });
@@ -460,7 +459,7 @@ export const useAdminModerationControllers = (payload: PayloadGetAdminModeration
     mutationFn: async (target: {
       type: AdminModerationType;
       id: string;
-      data: { is_featured?: boolean; promoted_to_spotlight?: boolean };
+      data: { promoted_to_spotlight?: boolean };
     }) => unwrapApiResponse(await patchAdminModeration(target.type, target.id, target.data)),
     onSuccess: (_data, target) => invalidateModeration(target.type),
   });

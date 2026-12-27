@@ -5,10 +5,9 @@ import { getServiceSupabase } from '../supabase';
  * member home: a count per area, the latest few rows, real member avatars and a
  * newest-first activity stream with its author. The filters mirror what a guest
  * may already see (migration 028) so nothing private leaks; courses and
- * discussions are not guest-readable through RLS, so for those only titles of
- * active courses and discussion titles are shared. Read with the service role.
+ * are not guest-readable through RLS, so for courses only the titles of active ones are shared. Read with the service role.
  */
-export type EcosystemArea = 'jobs' | 'projects' | 'talents' | 'services' | 'learn' | 'events' | 'spotlight' | 'discussions' | 'members';
+export type EcosystemArea = 'jobs' | 'projects' | 'talents' | 'services' | 'learn' | 'events' | 'spotlight' | 'members';
 
 export interface EcosystemItem {
   id: string;
@@ -31,6 +30,10 @@ export interface EcosystemActivity extends EcosystemItem {
   author: EcosystemAuthor | null;
   excerpt: string | null;
   likes: number;
+  /** Pictures of a build (Spotlight post). */
+  images: string[];
+  /** Where the post's own button goes: an outside link for a build, otherwise the item's page. */
+  link: string | null;
 }
 
 export interface EcosystemSnapshot {
@@ -44,8 +47,12 @@ const LATEST = 3;
 const ACTIVITY_LIMIT = 12;
 const AVATARS = 8;
 
+/** Long enough for "read more" to have something to open. */
+const FULL = 3000;
+
 const clip = (text: string | null | undefined, max: number) => {
-  const clean = (text ?? '').replace(/\s+/g, ' ').trim();
+  // Line breaks stay, so a long post reads the way its author wrote it.
+  const clean = (text ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   if (!clean) return null;
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 };
@@ -57,7 +64,7 @@ export const getEcosystemSnapshot = async (): Promise<EcosystemSnapshot> => {
 
   const [
     jobsN, jobs, projectsN, projects, talentsN, talents, servicesN, services, coursesN, courses,
-    eventsN, events, buildsN, builds, discussionsN, discussions, membersN, recentEvents, avatarRows,
+    eventsN, events, buildsN, builds, membersN, recentEvents, avatarRows,
   ] = await Promise.all([
     db.from('jobs').select('id, companies!inner(approval_status)', count).eq('status', 'open').eq('companies.approval_status', 'approved'),
     db.from('jobs').select('id, title, description, created_at, companies!inner(name, logo_url, approval_status)').eq('status', 'open').eq('companies.approval_status', 'approved').order('created_at', { ascending: false }).limit(ACTIVITY_LIMIT),
@@ -72,9 +79,7 @@ export const getEcosystemSnapshot = async (): Promise<EcosystemSnapshot> => {
     db.from('events').select('id', count).eq('approval_status', 'approved').gte('event_date', nowIso),
     db.from('events').select('id, title, location, event_date').eq('approval_status', 'approved').gte('event_date', nowIso).order('event_date', { ascending: true }).limit(LATEST),
     db.from('builds').select('id', count),
-    db.from('builds').select('id, user_id, title, description, likes_count, created_at').order('created_at', { ascending: false }).limit(ACTIVITY_LIMIT),
-    db.from('discussions').select('id', count),
-    db.from('discussions').select('id, user_id, title, body, created_at').order('created_at', { ascending: false }).limit(ACTIVITY_LIMIT),
+    db.from('builds').select('id, user_id, title, description, likes_count, image_urls, link_url, created_at').order('created_at', { ascending: false }).limit(ACTIVITY_LIMIT),
     db.from('profiles').select('id', count),
     db.from('events').select('id, title, description, location, created_at, regions(name)').eq('approval_status', 'approved').order('created_at', { ascending: false }).limit(ACTIVITY_LIMIT),
     db.from('profiles').select('avatar_url').not('avatar_url', 'is', null).neq('avatar_url', '').order('created_at', { ascending: false }).limit(AVATARS),
@@ -89,13 +94,12 @@ export const getEcosystemSnapshot = async (): Promise<EcosystemSnapshot> => {
   const projectRows = rows<any>(projects);
   const courseRows = rows<any>(courses);
   const buildRows = rows<any>(builds);
-  const discussionRows = rows<any>(discussions);
   const eventRecent = rows<any>(recentEvents);
 
   // Authors of the posts, read in one query. Only name, photo and a short line.
   const authorIds = Array.from(new Set([
     ...projectRows.map((p) => p.user_id), ...courseRows.map((c) => c.coach_id),
-    ...buildRows.map((b) => b.user_id), ...discussionRows.map((d) => d.user_id),
+    ...buildRows.map((b) => b.user_id),
   ].filter(Boolean)));
   const { data: authorData } = authorIds.length
     ? await db.from('profiles').select('id, full_name, avatar_url, location, bio').in('id', authorIds)
@@ -115,19 +119,17 @@ export const getEcosystemSnapshot = async (): Promise<EcosystemSnapshot> => {
     spotlight: {
       count: n(buildsN),
       items: [...buildRows].sort((a, b) => (b.likes_count ?? 0) - (a.likes_count ?? 0)).slice(0, LATEST)
-        .map((b) => ({ id: b.id, title: b.title, meta: null, href: '/app/spotlight', likes: b.likes_count ?? 0 })),
+        .map((b) => ({ id: b.id, title: b.title, meta: null, href: `/app/spotlight/${b.id}`, likes: b.likes_count ?? 0 })),
     },
-    discussions: { count: n(discussionsN), items: [] },
     members: { count: n(membersN), items: [] },
   };
 
   const activity: EcosystemActivity[] = [
-    ...jobRows.map((j) => { const c = one<any>(j.companies); return { id: `job-${j.id}`, area: 'jobs' as const, title: j.title, meta: c?.name ?? null, href: `/app/jobs/${j.id}`, created_at: j.created_at, author: c ? { name: c.name, avatar: c.logo_url ?? null, headline: null } : null, excerpt: clip(j.description, 180), likes: 0 }; }),
-    ...projectRows.map((p) => ({ id: `project-${p.id}`, area: 'projects' as const, title: p.title, meta: null, href: `/app/projects/${p.id}`, created_at: p.created_at, author: by(p.user_id), excerpt: clip(p.description, 180), likes: 0 })),
-    ...courseRows.map((c) => ({ id: `course-${c.id}`, area: 'learn' as const, title: c.title, meta: null, href: `/app/courses/${c.id}`, created_at: c.created_at, author: by(c.coach_id), excerpt: clip(c.description, 180), likes: 0 })),
-    ...eventRecent.map((e) => ({ id: `event-${e.id}`, area: 'events' as const, title: e.title, meta: e.location ?? null, href: `/app/events/${e.id}`, created_at: e.created_at, author: one<any>(e.regions)?.name ? { name: one<any>(e.regions).name, avatar: null, headline: null } : null, excerpt: clip(e.description, 180), likes: 0 })),
-    ...buildRows.map((b) => ({ id: `build-${b.id}`, area: 'spotlight' as const, title: b.title, meta: null, href: '/app/spotlight', created_at: b.created_at, author: by(b.user_id), excerpt: clip(b.description, 180), likes: b.likes_count ?? 0 })),
-    ...discussionRows.map((d) => ({ id: `discussion-${d.id}`, area: 'discussions' as const, title: d.title, meta: null, href: `/app/discussions/${d.id}`, created_at: d.created_at, author: by(d.user_id), excerpt: clip(d.body, 180), likes: 0 })),
+    ...jobRows.map((j) => { const c = one<any>(j.companies); return { id: `job-${j.id}`, area: 'jobs' as const, title: j.title, meta: c?.name ?? null, href: `/app/jobs/${j.id}`, created_at: j.created_at, author: c ? { name: c.name, avatar: c.logo_url ?? null, headline: null } : null, excerpt: clip(j.description, FULL), likes: 0, images: [], link: null }; }),
+    ...projectRows.map((p) => ({ id: `project-${p.id}`, area: 'projects' as const, title: p.title, meta: null, href: `/app/projects/${p.id}`, created_at: p.created_at, author: by(p.user_id), excerpt: clip(p.description, FULL), likes: 0, images: [], link: null })),
+    ...courseRows.map((c) => ({ id: `course-${c.id}`, area: 'learn' as const, title: c.title, meta: null, href: `/app/courses/${c.id}`, created_at: c.created_at, author: by(c.coach_id), excerpt: clip(c.description, FULL), likes: 0, images: [], link: null })),
+    ...eventRecent.map((e) => ({ id: `event-${e.id}`, area: 'events' as const, title: e.title, meta: e.location ?? null, href: `/app/events/${e.id}`, created_at: e.created_at, author: one<any>(e.regions)?.name ? { name: one<any>(e.regions).name, avatar: null, headline: null } : null, excerpt: clip(e.description, FULL), likes: 0, images: [], link: null })),
+    ...buildRows.map((b) => ({ id: `build-${b.id}`, area: 'spotlight' as const, title: b.title, meta: null, href: `/app/spotlight/${b.id}`, created_at: b.created_at, author: by(b.user_id), excerpt: clip(b.description, FULL), likes: b.likes_count ?? 0, images: (b.image_urls as string[] | null) ?? [], link: b.link_url || null })),
   ]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, ACTIVITY_LIMIT);

@@ -25,6 +25,19 @@ const nextConfig = {
     return [
       // The bare prefix opens the dashboard.
       { source: '/app', destination: '/app/dashboard', permanent: false },
+      // Sprint 1, feature 11: data is reached through the post filters on the home page, not through list pages.
+      { source: '/app/jobs', destination: '/app/dashboard?type=jobs', permanent: false },
+      { source: '/app/projects', destination: '/app/dashboard?type=projects', permanent: false },
+      { source: '/app/courses', destination: '/app/dashboard?type=learn', permanent: false },
+      { source: '/app/events', destination: '/app/dashboard?type=events', permanent: false },
+      { source: '/app/spotlight', destination: '/app/dashboard?type=spotlight', permanent: false },
+      { source: '/app/builds', destination: '/app/dashboard?type=spotlight', permanent: false },
+      { source: '/app/discover', destination: '/app/dashboard', permanent: false },
+      { source: '/app/feed', destination: '/app/dashboard', permanent: false },
+      // Messages and Discussions are gone (features 12 and 17).
+      { source: '/app/pesan', destination: '/app/dashboard', permanent: false },
+      { source: '/app/discussions/:path*', destination: '/app/dashboard', permanent: false },
+      { source: '/app/discussions', destination: '/app/dashboard', permanent: false },
       ...INTERNAL_SEGMENTS.flatMap((segment) => [
         { source: `/${segment}`, destination: `/app/${segment}`, permanent: true },
         { source: `/${segment}/:path*`, destination: `/app/${segment}/:path*`, permanent: true },

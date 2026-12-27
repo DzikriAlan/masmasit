@@ -201,7 +201,7 @@ export const getAdminModeration = async (payload: PayloadGetAdminModeration) => 
 export const patchAdminModeration = async (
   type: AdminModerationType,
   id: string,
-  payload: { is_featured?: boolean; promoted_to_spotlight?: boolean }
+  payload: { promoted_to_spotlight?: boolean }
 ) => {
   return apiPatch<null>(`/admin/moderation/${type}/${id}`, payload);
 };

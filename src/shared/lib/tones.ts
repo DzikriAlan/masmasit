@@ -22,7 +22,6 @@ export const AREA_TONE: Record<string, Tone> = {
   spotlight: 'pink',
   agency: 'amber',
   services: 'amber',
-  discussions: 'green',
   directory: 'green',
   builds: 'green',
 };

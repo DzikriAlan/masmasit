@@ -268,8 +268,6 @@ export const MODERATION_TYPES = [
   'projects',
   'courses',
   'events',
-  'discussions',
-  'replies',
   'builds',
   'spotlight',
 ] as const;
@@ -277,13 +275,11 @@ export const MODERATION_TYPES = [
 export type ModerationType = (typeof MODERATION_TYPES)[number];
 
 /** The table each moderation type lives in. */
-export const MODERATION_TABLE: Record<ModerationType, 'jobs' | 'projects' | 'courses' | 'events' | 'discussions' | 'discussion_comments' | 'builds'> = {
+export const MODERATION_TABLE: Record<ModerationType, 'jobs' | 'projects' | 'courses' | 'events' | 'builds'> = {
   jobs: 'jobs',
   projects: 'projects',
   courses: 'courses',
   events: 'events',
-  discussions: 'discussions',
-  replies: 'discussion_comments',
   builds: 'builds',
   spotlight: 'builds',
 };
@@ -296,10 +292,6 @@ const getModerationSelect = (type: ModerationType, inner: boolean) => {
       return `id, title, status, created_at, companies${inner ? '!inner' : ''}(name, ${OWNER_SELECT(inner)})`;
     case 'events':
       return 'id, title, approval_status, created_at, region_id, regions(name), profiles(full_name)';
-    case 'discussions':
-      return `id, title, is_featured, created_at, ${OWNER_SELECT(inner)}`;
-    case 'replies':
-      return `id, body, created_at, discussion_id, discussions(title), ${OWNER_SELECT(inner)}`;
     case 'builds':
     case 'spotlight':
       return `id, title, promoted_to_spotlight, likes_count, created_at, ${OWNER_SELECT(inner)}`;
@@ -333,7 +325,7 @@ export const getAdminModeration = async (
   if (type === 'spotlight') query = query.eq('promoted_to_spotlight', true);
 
   const term = sanitizeSearch(search);
-  if (term) query = query.ilike(type === 'replies' ? 'body' : 'title', `%${term}%`);
+  if (term) query = query.ilike('title', `%${term}%`);
   if (regionId) query = query.eq(getModerationRegionPath(type), regionId);
 
   const { data, error, count } = await query.range(from, to);
@@ -342,11 +334,10 @@ export const getAdminModeration = async (
   const items = ((data ?? []) as Record<string, any>[]).map((row) => ({
     type,
     id: row.id as string,
-    title: (type === 'replies' ? row.body : row.title) as string,
-    context: type === 'replies' ? (row.discussions?.title ?? null) : type === 'events' ? (row.regions?.name ?? null) : null,
+    title: row.title as string,
+    context: type === 'events' ? (row.regions?.name ?? null) : null,
     author: (type === 'jobs' ? row.companies?.name : row.profiles?.full_name) ?? null,
     created_at: row.created_at as string,
-    is_featured: type === 'discussions' ? Boolean(row.is_featured) : undefined,
     promoted_to_spotlight: type === 'builds' || type === 'spotlight' ? Boolean(row.promoted_to_spotlight) : undefined,
   }));
 
@@ -358,11 +349,6 @@ export const deleteAdminModeration = async (type: ModerationType, id: string) =>
   return supabase.from(MODERATION_TABLE[type]).delete().eq('id', id).select('id');
 };
 
-/** TC-09-04: editorial "Featured" flag on a discussion. */
-export const updateAdminDiscussionFeatured = async (id: string, isFeatured: boolean) => {
-  const supabase = getServerSupabase();
-  return supabase.from('discussions').update({ is_featured: isFeatured }).eq('id', id).select('id');
-};
 
 /** TC-09-13: take a build down from Spotlight without deleting it. */
 export const updateAdminBuildSpotlight = async (id: string, promoted: boolean) => {

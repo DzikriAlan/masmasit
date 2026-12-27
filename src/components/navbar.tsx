@@ -17,7 +17,6 @@ import {
 import { useAuth } from '@/components/auth-provider';
 import { useLang } from '@/components/language-provider';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
-import { MessagesUnreadBadge } from '@/features/messages/components/MessagesUnreadBadge';
 import { GlobalSearch } from '@/features/search/components/GlobalSearch';
 import { StableLabel } from '@/components/stable-label';
 import { cn } from '@/shared/lib/utils';
@@ -79,7 +78,6 @@ const ecosystemColumns: MenuColumn[] = [
   {
     eyebrowEn: 'Community', eyebrowId: 'Komunitas',
     items: [
-      { href: '/app/discussions', en: 'Discussions', id: 'Diskusi', descEn: 'Ask, answer, argue well', descId: 'Tanya, jawab, berdebat sehat' },
       { href: '/app/directory', en: 'Members', id: 'Member', descEn: 'Who is on the platform', descId: 'Siapa saja yang ada di sini' },
       { href: '/app/builds', en: 'Builds', id: 'Builds', descEn: 'What members are building now', descId: 'Yang lagi dibangun member' },
       { href: '/app/events', en: 'Events', id: 'Event', descEn: 'Meetups & hackathons', descId: 'Meetup & hackathon' },
@@ -311,16 +309,6 @@ export function Navbar() {
                 public marketing pages, so a search box on the landing page
                 promises results the RLS policies will never return. */}
             {user && <GlobalSearch />}
-            {user && (
-              <Link
-                href="/app/pesan"
-                aria-label={t('Messages', 'Pesan')}
-                className="relative flex h-10 w-10 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <MessageCircle className="h-5 w-5" />
-                <MessagesUnreadBadge className="absolute right-1 top-1" />
-              </Link>
-            )}
             {user && <NotificationBell />}
             <button
               onClick={toggleLang}
@@ -359,9 +347,6 @@ export function Navbar() {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/app/activity">{t('My Activity', 'Aktivitas Saya')}</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/app/pesan">{t('Messages', 'Pesan')}</Link>
                   </DropdownMenuItem>
                   {isCompany && (
                     <DropdownMenuItem asChild>
@@ -456,19 +441,6 @@ export function Navbar() {
                 >
                   {t('Contact Us', 'Hubungi Kami')}
                 </Link>
-                {user && (
-                  <Link
-                    href="/app/pesan"
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      'flex items-center justify-between rounded-md px-3 py-2.5 text-base font-medium transition-colors hover:bg-muted',
-                      pathname === '/app/pesan' ? 'bg-primary/5 text-primary' : 'text-muted-foreground'
-                    )}
-                  >
-                    {t('Messages', 'Pesan')}
-                    <MessagesUnreadBadge />
-                  </Link>
-                )}
                 {user && (
                   <Link
                     href="/app/profile"

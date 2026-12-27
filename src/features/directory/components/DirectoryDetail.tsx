@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { MapPin, Briefcase, Calendar, Star, Link as LinkIcon, MessageCircle, CalendarClock, GraduationCap } from 'lucide-react';
+import { MapPin, Briefcase, Star, Link as LinkIcon, MessageCircle, CalendarClock, GraduationCap } from 'lucide-react';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { LoadData } from '@/components/load-data';
 import { useAuth } from '@/components/auth-provider';
 import { useLang } from '@/components/language-provider';
 import { ShareButton } from '@/components/share-button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -44,125 +43,81 @@ export default function DirectoryDetail() {
 
   const isTalent = profile.is_talent && profile.talent_approved === 'approved';
 
+  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <section className="rounded-lg border border-border bg-card p-5">
+      <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  );
+  const exps = profile.experiences ?? [];
+  const skills = profile.user_skills ?? [];
+
   return (
     <AppShell>
-      <div className="page-container mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Header Card */}
-        <Card className="glass mb-6">
-          <CardContent className="p-6 sm:p-8">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-              <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 text-2xl font-bold">
+      <div className="page-container mx-auto max-w-3xl space-y-3 px-4 py-6 sm:px-6">
+        {/* Top card: banner, round photo overlapping it, then name, headline, place and actions */}
+        <section className="overflow-hidden rounded-lg border border-border bg-card">
+          <div className="h-28 bg-gradient-to-r from-primary/30 to-primary/10 sm:h-36" />
+          <div className="px-5 pb-5">
+            <div className="-mt-12 flex items-end justify-between sm:-mt-16">
+              <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-muted text-3xl font-bold sm:h-32 sm:w-32">
                 {profile.avatar_url ? (
-                  <img src={profile.avatar_url} alt={profile.full_name ?? ''} className="h-20 w-20 rounded-2xl object-cover" />
+                  <img src={profile.avatar_url} alt={profile.full_name ?? ''} className="h-full w-full object-cover" />
                 ) : (
                   profile.full_name?.charAt(0)?.toUpperCase() ?? '?'
                 )}
               </div>
-              <div className="flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-2xl font-semibold">{profile.full_name ?? 'Anonymous'}</h1>
-                  {isTalent && <Badge variant="default" className="gap-1"><Star className="h-3 w-3" /> Talent</Badge>}
-                  {profile.is_coach && profile.coach_approved === 'approved' && (
-                    <Badge variant="secondary" className="gap-1"><GraduationCap className="h-3 w-3" /> Coach</Badge>
-                  )}
-                  <ShareButton
-                    url={`/app/directory/${profile.id}`}
-                    title={`${profile.full_name ?? 'Member'} — MasmasIT`}
-                    text={t('IT practitioner on MasmasIT', 'Praktisi IT di MasmasIT')}
-                    className="ml-auto"
-                  />
-                </div>
-                {profile.location && (
-                  <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                    <MapPin className="h-4 w-4" /> {profile.location}
-                  </p>
-                )}
-                {profile.current_job_status && (
-                  <p className="mt-1 text-sm text-muted-foreground">{profile.current_job_status}</p>
-                )}
-                {profile.bio && <p className="mt-3 text-sm leading-relaxed">{profile.bio}</p>}
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {profile.linkedin_url && (
-                    <a href={profile.linkedin_url} target="_blank" rel="noreferrer">
-                      <Button variant="outline" size="sm" className="gap-2"><LinkIcon className="h-3.5 w-3.5" /> LinkedIn</Button>
-                    </a>
-                  )}
-                  {profile.whatsapp && (
-                    <a href={`https://wa.me/${profile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
-                      <Button variant="outline" size="sm" className="gap-2"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</Button>
-                    </a>
-                  )}
-                  {isTalent && (
-                    <Link href={`/app/talents/${profile.id}`}>
-                      <Button size="sm" className="gap-2"><CalendarClock className="h-3.5 w-3.5" /> {t('Book Session', 'Pesan Sesi')}</Button>
-                    </Link>
-                  )}
-                  {user && user.id !== profile.id && (
-                    <Link href={`/app/pesan?to=${profile.id}`}>
-                      <Button variant="outline" size="sm" className="gap-2"><MessageCircle className="h-3.5 w-3.5" /> {t('Chat', 'Chat')}</Button>
-                    </Link>
-                  )}
-                </div>
-              </div>
+              <ShareButton url={`/app/directory/${profile.id}`} title={`${profile.full_name ?? 'Member'} — MasmasIT`} text={t('IT practitioner on MasmasIT', 'Praktisi IT di MasmasIT')} />
             </div>
-          </CardContent>
-        </Card>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-2xl font-semibold tracking-tight">{profile.full_name ?? 'Anonymous'}</h1>
+              {isTalent && <Badge className="gap-1"><Star className="h-3 w-3" /> Talent</Badge>}
+              {profile.is_coach && profile.coach_approved === 'approved' && <Badge variant="secondary" className="gap-1"><GraduationCap className="h-3 w-3" /> Coach</Badge>}
+            </div>
+            {profile.current_job_status && <p className="mt-0.5 text-sm">{profile.current_job_status}</p>}
+            {profile.location && <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" /> {profile.location}</p>}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {isTalent && <Link href={`/app/talents/${profile.id}`}><Button size="sm" className="gap-2"><CalendarClock className="h-3.5 w-3.5" /> {t('Book Session', 'Pesan Sesi')}</Button></Link>}
+              {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer"><Button variant="outline" size="sm" className="gap-2"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</Button></a>}
+              {profile.linkedin_url && <a href={profile.linkedin_url} target="_blank" rel="noreferrer"><Button variant="outline" size="sm" className="gap-2"><LinkIcon className="h-3.5 w-3.5" /> LinkedIn</Button></a>}
+            </div>
+          </div>
+        </section>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Skills */}
-          <Card className="glass">
-            <CardHeader><CardTitle className="text-lg">{t('Skills', 'Skill')}</CardTitle></CardHeader>
-            <CardContent>
-              {profile.user_skills && profile.user_skills.length > 0 ? (
-                <div className="space-y-2">
-                  {profile.user_skills.map((us, i) => (
-                    <div key={i} className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-                      <div>
-                        <span className="text-sm font-medium">{us.skills?.name}</span>
-                        {us.skills?.category && <span className="ml-2 text-xs text-muted-foreground">{us.skills.category}</span>}
-                      </div>
-                      <Badge variant="secondary" className="capitalize text-xs">{us.level}</Badge>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">{t('No skills listed.', 'Tidak ada skill terdaftar.')}</p>
-              )}
-            </CardContent>
-          </Card>
+        {profile.bio && <Section title={t('About', 'Tentang')}><p className="whitespace-pre-line text-sm leading-relaxed">{profile.bio}</p></Section>}
 
-          {/* Experience */}
-          <Card className="glass">
-            <CardHeader><CardTitle className="text-lg">{t('Experience', 'Pengalaman')}</CardTitle></CardHeader>
-            <CardContent>
-              {profile.experiences && profile.experiences.length > 0 ? (
-                <div className="space-y-4">
-                  {profile.experiences.map((exp) => (
-                    <div key={exp.id} className="border-l-2 border-primary/30 pl-4">
-                      <div className="flex items-center gap-2">
-                        <Briefcase className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-medium">{exp.position}</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{exp.company}</p>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                        <Calendar className="h-3 w-3" />
-                        {exp.start_date} — {exp.end_date ?? t('Present', 'Sekarang')}
-                      </p>
-                      {exp.description && <p className="mt-2 text-sm text-muted-foreground">{exp.description}</p>}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">{t('No experience listed.', 'Tidak ada pengalaman terdaftar.')}</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        {exps.length > 0 && (
+          <Section title={t('Experience', 'Pengalaman')}>
+            <ul className="space-y-4">
+              {exps.map((exp) => (
+                <li key={exp.id} className="flex gap-3">
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><Briefcase className="h-5 w-5" /></span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{exp.position}</p>
+                    <p className="text-sm">{exp.company}</p>
+                    <p className="text-xs text-muted-foreground">{exp.start_date} — {exp.end_date ?? t('Present', 'Sekarang')}</p>
+                    {exp.description && <p className="mt-1.5 whitespace-pre-line text-sm text-muted-foreground">{exp.description}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
-        <div className="mt-6">
-          <MemberReviews userId={profile.id} />
-        </div>
+        {skills.length > 0 && (
+          <Section title={t('Skills', 'Skill')}>
+            <ul className="divide-y divide-border">
+              {skills.map((us, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="text-sm font-medium">{us.skills?.name}</span>
+                  <span className="text-xs capitalize text-muted-foreground">{us.level}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        <MemberReviews userId={profile.id} />
       </div>
     </AppShell>
   );

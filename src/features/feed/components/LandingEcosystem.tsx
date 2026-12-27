@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Briefcase, Calendar, GraduationCap, MessageSquare, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { Briefcase, Calendar, GraduationCap, Trophy, Users, type LucideIcon } from 'lucide-react';
 
 import { useLang } from '@/components/language-provider';
 import { useEcosystemController } from '@/features/feed/controllers/feedControllers';
@@ -40,7 +40,6 @@ const AREAS: Record<DataEcosystemArea, AreaMeta> = {
   learn: { tone: 'teal', href: '/app/courses', en: 'Courses', id: 'Kursus', descEn: 'Courses and workshops built by practitioners.', descId: 'Kursus dan workshop dari para praktisi.', unitEn: ['course', 'courses'], unitId: ['kursus', 'kursus'] },
   events: { tone: 'pink', href: '/app/events', en: 'Events', id: 'Event', descEn: 'Meetups and hackathons near you.', descId: 'Meetup dan hackathon di dekatmu.', unitEn: ['upcoming event', 'upcoming events'], unitId: ['event mendatang', 'event mendatang'] },
   spotlight: { tone: 'green', href: '/app/spotlight', en: 'Spotlight', id: 'Spotlight', descEn: 'What members shipped, ranked live by likes.', descId: 'Karya member, diurut langsung lewat like.', unitEn: ['build', 'builds'], unitId: ['karya', 'karya'] },
-  discussions: { tone: 'green', href: '/app/discussions', en: 'Discussions', id: 'Diskusi', descEn: 'Ask, answer and share.', descId: 'Tanya, jawab, dan berbagi.', unitEn: ['thread', 'threads'], unitId: ['topik', 'topik'] },
   members: { tone: 'green', href: '/app/directory', en: 'Members', id: 'Member', descEn: 'One account, the whole community.', descId: 'Satu akun, seluruh komunitas.', unitEn: ['member', 'members'], unitId: ['member', 'member'] },
 };
 
@@ -212,7 +211,7 @@ const CARDS: Card[] = [
   { key: 'learn', icon: GraduationCap, en: 'Courses', id: 'Kursus', descEn: 'Courses and workshops built by practitioners, with certificates.', descId: 'Kursus dan workshop dari para praktisi, lengkap dengan sertifikat.', href: '/app/courses', areas: ['learn'], className: '', Art: LearnArt },
   { key: 'events', icon: Calendar, en: 'Events', id: 'Event', descEn: 'Meetups and hackathons near you.', descId: 'Meetup dan hackathon di dekatmu.', href: '/app/events', areas: ['events'], className: '', Art: EventsArt },
   { key: 'spotlight', icon: Trophy, en: 'Spotlight', id: 'Spotlight', descEn: 'Show what you shipped. The ranking moves live with every like.', descId: 'Tampilkan karyamu. Peringkat bergerak langsung dengan tiap like.', href: '/app/spotlight', areas: ['spotlight'], className: '', Art: SpotlightArt },
-  { key: 'community', icon: MessageSquare, en: 'Discussions & members', id: 'Diskusi & member', descEn: 'Ask, answer and meet the people behind the profiles, all in one account.', descId: 'Tanya, jawab, dan kenali orang di balik profil, semuanya dalam satu akun.', href: '/app/discussions', areas: ['discussions', 'members'], className: 'sm:col-span-2 sm:w-1/2 sm:justify-self-center lg:col-span-1 lg:col-start-2 lg:w-full', Art: CommunityArt },
+  { key: 'community', icon: Users, en: 'Members', id: 'Member', descEn: 'Meet the people behind the profiles, all in one account.', descId: 'Kenali orang di balik profil, semuanya dalam satu akun.', href: '/app/directory', areas: ['members'], className: 'sm:col-span-2 sm:w-1/2 sm:justify-self-center lg:col-span-1 lg:col-start-2 lg:w-full', Art: CommunityArt },
 ];
 
 /** Where the little stars sit inside a picture. */

@@ -147,8 +147,8 @@ export function DevicePush() {
             <p className="font-medium">{t('Get notified on this device', 'Dapatkan notifikasi di perangkat ini')}</p>
             <p className="text-muted-foreground">
               {t(
-                'Messages, applications and status updates, even when MasmasIT is closed.',
-                'Pesan, lamaran, dan pembaruan status, walau MasmasIT sedang tertutup.'
+                'Applications and status updates, even when MasmasIT is closed.',
+                'Lamaran dan pembaruan status, walau MasmasIT sedang tertutup.'
               )}
             </p>
             <Button size="sm" className="mt-2" onClick={enable}>
