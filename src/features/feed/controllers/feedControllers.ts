@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { unwrapApiResponse } from '@/shared/lib/apiResponse';
 
 import { useFeedStates } from '../states/feedStates';
-import { getFeed, getFeedCourses, getFeedEvents } from '../services/feedServices';
+import { getEcosystem, getFeed, getFeedCourses, getFeedEvents } from '../services/feedServices';
 
 export const useFeedControllers = () => {
   const { payloadGetFeed, setGetFeed } = useFeedStates();
@@ -35,3 +35,11 @@ export const useFeedHomeControllers = () => {
 
   return { fetchFeedHome, fetchFeedCourses, fetchFeedEvents };
 };
+
+/** Landing page Ekosistem and Aktivitas terkini: real counts and rows, refreshed every 2 minutes at most. */
+export const useEcosystemController = () =>
+  useQuery({
+    queryKey: ['ecosystem'],
+    queryFn: async () => unwrapApiResponse(await getEcosystem()),
+    staleTime: 120_000,
+  });
