@@ -1,6 +1,6 @@
 # Blueprint: Sprint 1 (28 Des 2026 sampai 01 Jan 2027)
 
-Status: **menunggu persetujuan** Dzik. Persetujuan Dzik berlaku juga untuk Mas Tri, termasuk bagian uang dan hak akses.
+Status: **disetujui** Dzik (27 Des 2026). Persetujuan Dzik berlaku juga untuk Mas Tri, termasuk bagian uang dan hak akses.
 Dasar: planning prompt Sprint 1, jawaban interview 25 sampai 26 Des 2026, pembacaan kode serta migration, dan standar peran di `agency-things` (`roles/`, `users/`, `templates/blueprint.md`).
 Temuan belum diuji di database produksi.
 
@@ -23,6 +23,11 @@ Temuan belum diuji di database produksi.
 15. Sudut tajam tetapi tidak terlalu tajam
 16. Profil seperti LinkedIn dan pembuatan postingan semua jenis
 17. Hapus fitur Diskusi beserta database-nya
+18. Layout beranda rapi seperti LinkedIn
+19. Beranda di HP hanya postingan
+20. Pembuat postingan: pilihan jenis hanya di dalam form
+21. Layout Pengaturan mengikuti Instagram
+22. Gaya UI seperti sosmed pekerjaan
 
 ## Keputusan
 
@@ -56,6 +61,12 @@ Temuan belum diuji di database produksi.
 | K26 | Fitur 15: radius 6 px untuk kartu, tombol, kolom isian, dan chip, 4 px untuk elemen kecil, di seluruh aplikasi. Avatar tetap bulat. |
 | K27 | Fitur 16: daftar orang, profil, dan detail profil sama 100% dengan LinkedIn tanpa fitur koneksi. Pembuatan postingan punya lima jenis: Spotlight, Proyek, Lowongan, Event, Kursus. |
 | K28 | Fitur 17: fitur Diskusi dihapus beserta tabel `discussions` dan `discussion_comments`, karena datanya 0. |
+| K34 | Fitur 3: sprint ini hanya sampai beri hak akses daerah. Gelar meetup dan laporkan hasil tidak dikerjakan dulu. |
+| K29 | Fitur 18: layout beranda dirapikan mengikuti LinkedIn. Tiga kolom berlebar tetap di tengah layar (kiri sempit, umpan paling lebar, kanan sedang), latar abu-abu muda, kartu putih bergaris tipis, dan jarak antar kartu sama di semua kolom. Tampilan yang ada tetap dipakai, yang dirapikan layoutnya. |
+| K30 | Fitur 19: di HP beranda hanya berisi postingan. "Terbuka untuk diikuti", talent baru, dan section lain di beranda tidak ditampilkan. |
+| K31 | Fitur 20: heading pembuat postingan seperti LinkedIn, tanpa baris jenis postingan. Pilihan jenis (Spotlight, Proyek, Lowongan, Event, Kursus) muncul di dalam form saat membuat postingan, bersama kolom isiannya. Ini menggantikan pilihan jenis di heading pada U15. |
+| K32 | Fitur 21: layout Pengaturan kurang lebih seperti Instagram. Desktop: panel menu di kiri yang bergulir sendiri, berisi grup dengan judul kecil, menu berikon garis, dan menu aktif berlatar; isi di kanan dalam kolom sempit berupa kartu. HP: daftar menu bergrup satu kolom penuh, ketuk menu membuka halaman rincian dengan tombol kembali. |
+| K33 | Fitur 22: ukuran huruf, jenis huruf, ikon, dan avatar mengikuti gaya sosmed pekerjaan, berkesan korporat dan tidak terlihat buatan AI. Mengikuti ukuran LinkedIn: huruf sistem, ukuran 12, 14, dan 20 px dengan tebal 400 dan 600, avatar bulat 48 px di postingan dan 24 px untuk avatar kecil, ikon garis 24 px dan 16 px. Berlaku di seluruh aplikasi. |
 
 Keputusan K12 sampai K19 adalah hasil eksplorasi tim dari tiga sumber (community platform, data MasmasIT, tipe user) dan menunggu persetujuan Dzik.
 
@@ -102,6 +113,23 @@ Keputusan K12 sampai K19 adalah hasil eksplorasi tim dari tiga sumber (community
 - **Pengaturan (fitur 14):** `/app/settings` sekarang memakai `DashboardOverview view="settings"`, dan profil serta kata sandi ada di `ProfileForm` dan `ChangePasswordCard`.
 - **Gambar (fitur 10):** hanya `builds` yang punya kolom gambar (`image_urls`, maksimal 4).
 - **Teks panjang (fitur 10):** sudah ada komponen `src/components/expandable-text.tsx`.
+
+### Temuan Inspect fitur 18 sampai 22
+
+- **Beranda (fitur 18 dan 19):** `HomeFeed` memakai grid `lg:grid-cols-[230px_minmax(0,1fr)_300px]`. Kolom kiri disembunyikan di HP (`hidden lg:block`), tetapi kolom kanan (`RightColumn`) tidak. Di HP papan "Terbuka untuk diikuti", talent baru, dan tautan footer tetap tampil di bawah umpan; hanya grup navigasi dan tautan akun yang disembunyikan.
+- **Pembuat postingan (fitur 20):** `Composer` di `HomeFeed` menampilkan baris lima jenis (`POST_KINDS`) di heading. `CreatePostDialog` sudah punya pemilih jenis sendiri di dalam dialog (`POST_KINDS` di dalam dialog, jenis awal dari tombol yang diklik).
+- **Pengaturan (fitur 21):** `/app/settings` memakai `DashboardOverview`.
+- **Gaya UI (fitur 22):** `--font-sans` memakai 'Golos Text Variable' dan `--font-display` memakai 'Familjen Grotesk Variable' di `src/shared/styles/globals.css` (ada tema lain dengan 'Inter Variable'). `src/app/layout.tsx` mengimpor `@fontsource-variable/familjen-grotesk`. Ikon dari `lucide-react` (ikon garis).
+
+### Sumber eksplorasi untuk fitur 18 sampai 22
+
+| Untuk | Temuan | Rujukan |
+|---|---|---|
+| Fitur 18 | Tiga kolom berlebar tetap di tengah. Latar abu-abu muda (`rgb(244,242,238)`), kartu putih, jarak antar kartu sama. Di atas umpan: tab, kartu pembuat postingan, pilihan urutan. | linkedin.com/feed, dilihat langsung 27 Des 2026 |
+| Fitur 20 | Heading: avatar dan kotak "Mulai buat posting". Klik membuka dialog: penulis dan chip pilihan di atas, area teks di tengah, baris ikon di bawah teks, tombol kirim di kanan bawah. | linkedin.com/feed, dilihat langsung 27 Des 2026 |
+| Fitur 21 (desktop) | Panel kiri bergulir sendiri: judul "Settings", pencarian, menu bergrup dengan judul grup kecil abu-abu, ikon garis, menu aktif berlatar. Panel kanan: judul halaman, isi berupa kartu di kolom sempit. | instagram.com/accounts/edit, akun Dzik, 27 Des 2026 |
+| Fitur 21 (HP) | Dibuka dari profil lewat ikon tiga garis. Satu daftar memanjang dengan grup yang sama. Menu membuka halaman rinciannya sendiri. | [Alphr](https://www.alphr.com/gear-icon-instagram/), [Kaspersky](https://privacy.kaspersky.com/articles/instagram-android-medium/), [Gadget Hacks](https://smartphones.gadgethacks.com/how-to/16-ways-improve-your-privacy-security-instagram-0182862) |
+| Fitur 22 | Huruf sistem (`system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, …, Arial, sans-serif`). Teks dasar 14 px/400, judul kartu 20 px/600, tab 14 px/600, keterangan 12 px/400. Teks `rgba(0,0,0,0.9)`. Avatar bulat 48 px (postingan), 77 px (kartu profil), 24 px (kecil). Ikon garis 24 px dan 16 px. | linkedin.com/feed, diukur langsung 27 Des 2026 |
 
 ### Sumber eksplorasi untuk fitur 6 dan 7
 
@@ -156,7 +184,7 @@ RC8 bukan bagian sistem: ganti password akun yang pernah dikirim lewat chat dan 
 
 **Tipe user**
 
-Dasar: `agency-things/users/platforms/community-platform.md` dan `marketplace.md`, serta `industries/finance-and-fintech.md`. Isi tabel adalah asumsi awal yang disetujui Dzik; validasi lewat riset pengguna. Frekuensi dan perangkat mengikuti tipe user yang ada di platform MasmasIT (member, coach, talent, host, super admin, PIC).
+Dasar: `agency-things/users/platforms/community-platform.md` dan `marketplace.md`, serta `industries/finance-and-fintech.md`. Isi tabel disetujui Dzik; validasi lewat riset pengguna. Frekuensi dan perangkat mengikuti tipe user yang ada di platform MasmasIT (member, coach, talent, host, super admin, PIC).
 
 | Tipe | Siapa | Sifat (dari repo) | Perilaku di sini |
 |---|---|---|---|
@@ -181,7 +209,7 @@ Dasar: `agency-things/users/platforms/community-platform.md` dan `marketplace.md
 
 **Tampilan**
 
-Aturan project melarang memakai referensi dari repositori Aixel (kode, komponen, library), jadi `aixel-things/docs/tampilan` dan Aixel UI tidak dipakai. Semua tampilan baru memakai komponen di `src/components/ui`. Tampilan berstatus **usulan** sampai ada pola dari aplikasi serupa yang disebut sumbernya. Sumber yang sudah ketemu:
+Aturan project melarang memakai referensi dari repositori Aixel (kode, komponen, library), jadi `aixel-things/docs/tampilan` dan Aixel UI tidak dipakai. Semua tampilan baru memakai komponen di `src/components/ui`. Semua tampilan disetujui Dzik. Sumber dari aplikasi serupa yang sudah ketemu:
 
 | Untuk | Pola dari aplikasi serupa | Sumber |
 |---|---|---|
@@ -189,7 +217,7 @@ Aturan project melarang memakai referensi dari repositori Aixel (kode, komponen,
 | U7 | Status payout berurutan `pending`, `in_transit`, `paid`, dan `failed` sebagai keadaan gagal. | [Stripe Connect](https://docs.stripe.com/connect/payouts-connected-accounts) |
 | U8 | Halaman bayar QRIS menampilkan hitung mundur (EBANX memberi 10 menit), karena QR tidak menampilkan masa berlakunya. Status diperiksa berkala dan diganti pesan sukses setelah lunas. | [EBANX](https://docs.ebanx.com/docs/pay-in/processing/payment-methods/country-specific/indonesia/qris), [Omise](https://docs.omise.co/what-is-the-best-practice-for-integrating-paynow), [Antom](https://global.alipay.com/docs/ac/cashierpay/custom_checkout) |
 
-U2 sampai U6 dan U9 sampai U14 belum punya sumber dari aplikasi serupa, jadi tetap **usulan**.
+U2 sampai U6 dan U9 sampai U14 belum punya sumber dari aplikasi serupa dan disetujui Dzik.
 
 | Kode | Turunan | Tampilan |
 |---|---|---|
@@ -216,6 +244,11 @@ U2 sampai U6 dan U9 sampai U14 belum punya sumber dari aplikasi serupa, jadi tet
 | U21 | K26 | Fitur 15: semua kartu, tombol, kolom isian, dan chip 6 px, elemen kecil 4 px, avatar bulat. |
 | U22 | K27 | Fitur 16: daftar orang dan detail profil ala LinkedIn: foto latar, foto profil, nama, headline, ringkasan, pengalaman, skill, dan aktivitas di dekat bagian atas. Bagian yang datanya belum ada tidak tampil. Tanpa tombol koneksi. |
 | U23 | K27 | Fitur 16: pembuatan postingan berupa jendela dialog. Pemilih jenis di atas (Spotlight, Proyek, Lowongan, Event, Kursus), kolom isian mengikuti form masing-masing, tampilan ala media sosial LinkedIn. |
+| U24 | K29 | Fitur 18: desktop tiga kolom berlebar tetap di tengah (kiri sempit, umpan paling lebar, kanan sedang), latar abu-abu muda, kartu putih bergaris tipis, jarak antar kartu sama di semua kolom. |
+| U25 | K30 | Fitur 19: HP hanya menampilkan pembuat postingan, label penyaring, dan umpan. Kolom kanan dan section lain tidak tampil. Tautan tetap lewat tab Menu di bar bawah (K19). |
+| U26 | K31 | Fitur 20: heading berisi avatar dan kotak "Mulai buat postingan", tanpa baris jenis. Klik membuka dialog: pemilih jenis di atas, kolom isian sesuai jenis, tombol kirim di kanan bawah. Menggantikan baris jenis di heading pada U15. |
+| U27 | K32 | Fitur 21: desktop panel menu kiri yang bergulir sendiri (grup berjudul kecil, ikon garis, menu aktif berlatar) dan isi kanan berupa kartu di kolom sempit. HP: daftar bergrup satu kolom penuh, lalu halaman rincian dengan tombol kembali. |
+| U28 | K33 | Fitur 22: huruf sistem, ukuran 12, 14, dan 20 px dengan tebal 400 dan 600, avatar bulat 48 px di postingan dan 24 px untuk avatar kecil, ikon garis 24 px dan 16 px. |
 
 ## E (Software engineer)
 
@@ -241,7 +274,7 @@ Urutan 2 (uang tercatat):
 Urutan 3 (fitur 2 sampai 5, kode project dipakai dulu):
 
 - **E12** (U9): panduan fitur memakai pola `OnboardingPopup` yang sudah ada (dialog, tunda, penanda selesai per perangkat dan per akun). Tanpa dependency baru.
-- **E13** (K7, K8, S12): tidak ada kode baru untuk akses. Akun regional admin dibuat lewat jalur role yang sudah ada, satu akun per daerah pilot. Hak PIC sudah dibatasi `getRegionScope`. Lapor hasil meetup belum ada dan butuh keputusan bentuknya sebelum dibangun.
+- **E13** (K7, K8, S12): tidak ada kode baru untuk akses. Akun regional admin dibuat lewat jalur role yang sudah ada, satu akun per daerah pilot. Hak PIC sudah dibatasi `getRegionScope`. Gelar meetup dan lapor hasil meetup tidak dikerjakan dulu (K34).
 - **E14** (K10, U10): Spotlight memakai pola langganan data langsung yang sama dengan notifikasi dan pesan, dengan tabel `build_likes` atau `builds`. Bila tidak memungkinkan, polling seperti di halaman pembayaran.
 - **E15** (K9, U11): susunan ulang komponen feed dan dashboard yang ada, memakai komponen di `src/components/ui`.
 - **E16** (K11): impor dan ekspor CSV dan Excel sudah ada. Pekerjaan yang tersisa hanya memeriksa cakupan admin.
@@ -258,6 +291,11 @@ Urutan 3 (fitur 2 sampai 5, kode project dipakai dulu):
 - **E27** (U22, K27): tulis ulang `DirectoryList`, `DirectoryDetail`, dan tampilan profil dengan susunan LinkedIn, dari `profiles`, `experiences`, dan `user_skills`.
 - **E28** (U23, K27): dialog pembuatan postingan memakai form yang sudah ada (`ProjectsPostForm`, `PostJob`, `EventsCreateForm`, pembuat Spotlight, dan form kursus di fitur coach).
 - **E29** (K28): hapus `src/features/discussions`, `/app/discussions`, penyaring dan kartu Diskusi, serta sebutan di pencarian, moderasi admin, aktivitas pengguna, sitemap, footer, dan About. Migration baru menghapus `discussions`, `discussion_comments`, beserta policy dan trigger-nya.
+- **E30** (U24, K29): ubah grid dan jarak di `HomeFeed` supaya tiga kolom berlebar tetap di tengah dengan jarak antar kartu sama. Pakai token warna latar dan kartu yang sudah ada.
+- **E31** (U25, K30): kolom kanan `HomeFeed` disembunyikan di HP (`hidden lg:block`), sama seperti kolom kiri.
+- **E32** (U26, K31): hapus baris `POST_KINDS` dari `Composer`. Kotak heading membuka `CreatePostDialog`, yang sudah punya pemilih jenis di dalamnya.
+- **E33** (U27, K32): susun ulang `/app/settings` menjadi panel menu kiri dan isi kanan di desktop, serta daftar lalu halaman rincian dengan tombol kembali di HP, memakai komponen yang ada.
+- **E34** (U28, K33): ganti `--font-sans` dan `--font-display` di `src/shared/styles/globals.css` ke huruf sistem, lalu lepas impor font yang tidak dipakai lagi di `src/app/layout.tsx`. Samakan ukuran huruf, avatar, dan ikon `lucide-react` dengan K33. Tanpa dependency baru.
 
 Rollback: setiap migration disertai SQL pembalik. E9 tidak bisa dibalik setelah ada baris dengan kode 0.
 
@@ -296,6 +334,11 @@ Rollback: setiap migration disertai SQL pembalik. E9 tidak bisa dibalik setelah 
 | Q29 | U21 | agent-browser | Sudut kartu, tombol, dan chip 6 px. Avatar bulat. |
 | Q30 | U22, U23 | agent-browser | Profil dan daftar orang tampil tanpa bagian kosong. Dialog membuat tiap dari lima jenis postingan dengan kolom isian yang benar. |
 | Q31 | K28 | integration | Tabel diskusi tidak ada dan tidak ada tautan Diskusi yang rusak. |
+| Q32 | U24 | agent-browser | 1440 px: tiga kolom sejajar di tengah dan jarak antar kartu sama. |
+| Q33 | U25 | agent-browser | 390 px: beranda hanya pembuat postingan, label, dan umpan. Tidak ada "Terbuka untuk diikuti" atau talent baru. |
+| Q34 | U26 | agent-browser | Heading tanpa baris jenis. Dialog bisa memilih kelima jenis dan kolom isian ikut berganti. |
+| Q35 | U27 | agent-browser | Desktop: menu kiri dan isi kanan. 390 px: daftar lalu rincian, tombol kembali kembali ke daftar. |
+| Q36 | U28 | agent-browser | Huruf terhitung huruf sistem, ukuran teks hanya 12, 14, dan 20 px, avatar postingan 48 px bulat. |
 
 Contoh perilaku Q1 sampai Q22 disepakati sebelum E dikerjakan. Pekerjaan selesai bila semua E jadi, semua Q hijau dengan output asli, dan Dzik menyetujui rilis.
 
@@ -310,7 +353,7 @@ Semua E1 sampai E19 sudah dikerjakan di kode dan lolos `tsc`, `next build`, dan 
 - E8: "Kasus uang" dibuat lewat form super admin. Kasus "batal" dibuat otomatis oleh trigger saat booking, RSVP, atau event yang sudah dibayar dibatalkan.
 - E9: pelunasan manual tercatat sebagai baris `payment_checkouts` berstatus lunas dengan `unique_code` 0.
 - E12: panduan fitur berupa kartu di Dasbor member (bukan popup), bisa ditutup, tersimpan per perangkat.
-- E13: akun regional admin untuk PIC dibuat nanti. Fitur "lapor hasil meetup" belum dibangun karena bentuknya belum ditentukan.
+- E13: akun regional admin untuk PIC dibuat nanti. Gelar meetup dan "lapor hasil meetup" tidak dikerjakan dulu (K34).
 - E14: Spotlight memuat ulang urutannya tiap 15 detik selama halaman terbuka (polling, bukan langganan data langsung).
 - E15 (direvisi): Beranda member (`HomeFeed`) berisi bilah kartu member, kolom kiri penyaring, umpan, dan papan kanan. Halaman Pengaturan baru (`/app/settings`, menu pengguna) menampung panel peran dan ringkasan aktivitas.
 - E16: impor dan ekspor CSV dan Excel loker sudah ada. Cakupan untuk admin belum diperiksa.
@@ -330,7 +373,7 @@ Semua E1 sampai E19 sudah dikerjakan di kode dan lolos `tsc`, `next build`, dan 
   - Fitur 5: banyak loker masuk dari satu file tanpa isian yang salah.
   - Fitur 6 dan 7: tampilan disetujui Dzik.
   - Fitur 8: kecepatan nyaman dibaca, disetujui Dzik.
-  - Fitur 9 sampai 17: tampilan dan hasilnya disetujui Dzik.
+  - Fitur 9 sampai 22: tampilan dan hasilnya disetujui Dzik.
 
 ## Status fitur 9 sampai 17
 
@@ -338,6 +381,17 @@ Kode fitur 9 sampai 17 sudah dikerjakan di branch `stg` (type check, 74 tes, dan
 
 - Selesai: beranda hanya postingan dengan kotak buat postingan, filter label, teks bertahap, gambar Spotlight, tombol buka tautan (9, 10); data lewat filter dan kolom kiri (11); Messages dan Discussions dihapus dari kode (12, 17); Pengaturan gaya Instagram (14); radius 6 px satu token (15); daftar orang dan detail profil gaya LinkedIn, dialog buat postingan 5 jenis (16).
 - Belum: migrasi 045, 046, 047 belum dijalankan di database mana pun (047 menghapus tabel pesan dan diskusi, tidak bisa dibalik). Halaman pengelola (pelamar, kelola agency, dashboard coach) belum didesain ulang dan audit 390 px untuk semua halaman belum dilakukan (11, 13). Tampilan setelah login belum saya lihat langsung.
+
+## Status fitur 18 sampai 22 (27 Des 2026)
+
+Kode E30 sampai E34 sudah dikerjakan di branch `stg`. `tsc` dan 74 unit test lolos.
+
+- E30: beranda tiga kolom 225, lebar sisa, dan 300 px, dibatasi 1128 px di tengah. Jarak antar kartu 8 px di semua kolom, jarak antar kolom 24 px. Latar beranda abu-abu (`bg-muted`), halaman lain tetap putih.
+- E31: kolom kanan beranda tidak tampil di HP. Baris logo, pencarian, dan lonceng di atas beranda HP tetap ada, karena bar bawah tidak punya lonceng.
+- E32: baris jenis postingan dihapus dari heading. Kotak "Mulai buat postingan" membuka dialog dengan pemilih jenis di dalamnya.
+- E33: Pengaturan punya panel kiri yang bergulir sendiri (judul, grup, ikon 24 px, menu aktif berlatar). Isi ada di kanan, di kolom 600 px berupa kartu. Di desktop langsung terbuka di "Ubah profil". Di HP tampil daftar dulu, lalu rincian dengan tombol kembali.
+- E34: halaman setelah login memakai huruf sistem, impor Inter dilepas. Avatar postingan 48 px, avatar kecil 24 px, ikon aksi 24 px, ikon kecil 16 px, judul postingan 14 px tebal 600. Landing page tetap memakai Golos Text dan Familjen Grotesk.
+- Belum: `next build` tidak dijalankan karena dev server sedang memakai folder `.next`. Q32 sampai Q36 (agent-browser) belum dijalankan karena Supabase lokal gagal start (port 54322 terpakai), jadi halaman setelah login belum bisa dilihat. Paket `@fontsource-variable/inter` masih ada di `package.json`, tetapi tidak dipakai lagi.
 
 ## Menunggu
 

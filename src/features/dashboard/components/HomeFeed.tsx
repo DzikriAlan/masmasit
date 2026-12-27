@@ -13,7 +13,7 @@ import { useLang } from '@/components/language-provider';
 import { AccountLinks, useVisibleSections } from '@/components/member-shell';
 import type { NavGroup } from '@/components/nav-sections';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { CreatePostDialog, POST_KINDS } from '@/features/dashboard/components/CreatePostDialog';
+import { CreatePostDialog } from '@/features/dashboard/components/CreatePostDialog';
 import type { PostKind } from '@/features/dashboard/components/CreatePostDialog';
 import { PostImages } from '@/features/dashboard/components/PostImages';
 import { StagedText } from '@/features/dashboard/components/StagedText';
@@ -26,8 +26,10 @@ import { GlobalSearch } from '@/features/search/components/GlobalSearch';
 import { useSpotlightControllers } from '@/features/spotlight/controllers/spotlightControllers';
 import mmitLogo from '@/shared/images/mmit-transparent.png';
 
-/* Member home. The top of the page is where you write a post; below it comes the
-   stream and nothing else. Beside it, a left column (search, and the places that
+/* Member home, laid out like LinkedIn: three fixed-width columns centred on a grey
+   page, white cards with the same gap everywhere. On a phone only the stream shows.
+   The top of the page is where you write a post (the kind is picked inside the
+   dialog); below it comes the stream and nothing else. Beside it, a left column (search, and the places that
    have no post type) and a right column (what is open to join, your account and
    management links). Posts come in five kinds: Spotlight, Project, Job, Event and
    Course. The row of labels over the stream filters it. */
@@ -57,36 +59,23 @@ const Surface = ({ className = '', children }: { className?: string; children: R
 
 /* ---------------------------------------------------------------- composer */
 
-function Composer({ onStart }: { onStart: (kind: PostKind) => void }) {
+function Composer({ onStart }: { onStart: () => void }) {
   const { profile } = useAuth();
   const { t } = useLang();
   return (
-    <Surface className="px-4 pb-2 pt-3">
+    <Surface className="p-4">
       <div className="flex items-center gap-3">
-        <Avatar className="h-10 w-10 shrink-0">
+        <Avatar className="h-12 w-12 shrink-0">
           <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
           <AvatarFallback>{initials(profile?.full_name)}</AvatarFallback>
         </Avatar>
         <button
           type="button"
-          onClick={() => onStart('spotlight')}
-          className="min-w-0 flex-1 truncate rounded-md border border-border px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted"
+          onClick={onStart}
+          className="min-w-0 flex-1 truncate rounded-md border border-border px-4 py-3 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted"
         >
-          {t('Start a post', 'Mulai postingan')}
+          {t('Start a post', 'Mulai buat postingan')}
         </button>
-      </div>
-      <div className="mt-1 grid grid-cols-5">
-        {POST_KINDS.map((k) => (
-          <button
-            key={k.key}
-            type="button"
-            onClick={() => onStart(k.key)}
-            className="flex flex-col items-center gap-1 rounded-md px-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:flex-row sm:justify-center sm:gap-2 sm:text-sm"
-          >
-            <k.icon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-            <span className="truncate">{t(k.en, k.id)}</span>
-          </button>
-        ))}
       </div>
     </Surface>
   );
@@ -117,21 +106,21 @@ function Post({ a, liked, likeCount, onLove }: { a: DataEcosystemActivity; liked
   return (
     <article className="rounded-lg border border-border bg-card">
       <header className="flex items-center gap-2.5 px-4 pt-3.5">
-        <Avatar className="h-8 w-8 shrink-0">
+        <Avatar className="h-12 w-12 shrink-0">
           <AvatarImage src={a.author?.avatar ?? undefined} alt="" />
-          <AvatarFallback className="text-[11px]">{initials(name)}</AvatarFallback>
+          <AvatarFallback className="text-xs">{initials(name)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-semibold">{name}</p>
           <p className="truncate text-xs text-muted-foreground">{[a.author?.headline, getRelativeTime(a.created_at)].filter(Boolean).join(' · ')}</p>
         </div>
-        <span className="flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary">
-          <Icon className="h-3 w-3" aria-hidden /> {t(label.en, label.id)}
+        <span className="flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+          <Icon className="h-4 w-4" aria-hidden /> {t(label.en, label.id)}
         </span>
       </header>
 
       <div className="px-4 pb-1 pt-3">
-        <h3 className="font-display text-base font-semibold leading-snug tracking-tight">{a.title}</h3>
+        <h3 className="text-sm font-semibold leading-snug">{a.title}</h3>
         {a.excerpt && <div className="mt-1"><StagedText text={a.excerpt} /></div>}
       </div>
 
@@ -140,17 +129,17 @@ function Post({ a, liked, likeCount, onLove }: { a: DataEcosystemActivity; liked
       <footer className="flex items-center gap-1 px-2 pb-2 pt-1">
         {onLove && (
           <button type="button" onClick={onLove} aria-pressed={liked} aria-label={t('Love', 'Suka')} className={`${iconBtn} ${liked ? 'text-primary' : ''}`}>
-            <Heart className={`h-[18px] w-[18px] ${liked ? 'fill-current' : ''}`} aria-hidden />
+            <Heart className={`h-6 w-6 ${liked ? 'fill-current' : ''}`} aria-hidden />
             {likeCount > 0 && <span className="tnum text-xs">{likeCount.toLocaleString('id-ID')}</span>}
           </button>
         )}
-        <button type="button" onClick={share} aria-label={t('Share', 'Bagikan')} className={iconBtn}><Link2 className="h-[18px] w-[18px]" aria-hidden /></button>
+        <button type="button" onClick={share} aria-label={t('Share', 'Bagikan')} className={iconBtn}><Link2 className="h-6 w-6" aria-hidden /></button>
         {external ? (
           <a href={target} target="_blank" rel="noopener noreferrer" className={`${openBtn} ml-auto`}>
-            {t('Open link', 'Buka tautan')} <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            {t('Open link', 'Buka tautan')} <ExternalLink className="h-4 w-4" aria-hidden />
           </a>
         ) : (
-          <Link href={target} className={`${openBtn} ml-auto`}>{t('Open link', 'Buka tautan')} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></Link>
+          <Link href={target} className={`${openBtn} ml-auto`}>{t('Open link', 'Buka tautan')} <ArrowUpRight className="h-4 w-4" aria-hidden /></Link>
         )}
       </footer>
     </article>
@@ -183,10 +172,10 @@ function Feed({ filter }: { filter: Filter }) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {query.isPending && [0, 1, 2].map((i) => (
         <Surface key={i} className="space-y-3 p-4" aria-hidden>
-          <span className="flex items-center gap-2.5"><span className="h-8 w-8 animate-pulse rounded-full bg-muted" /><span className="block h-3 w-1/3 animate-pulse rounded bg-muted" /></span>
+          <span className="flex items-center gap-2.5"><span className="h-12 w-12 animate-pulse rounded-full bg-muted" /><span className="block h-3 w-1/3 animate-pulse rounded bg-muted" /></span>
           <span className="block h-4 w-4/5 animate-pulse rounded bg-muted" /><span className="block h-3 w-full animate-pulse rounded bg-muted" />
         </Surface>
       ))}
@@ -233,7 +222,7 @@ function LeftColumn() {
   const groups = useVisibleSections();
   const explore = groups.find((g) => g.key === 'explore');
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Link href="/app/dashboard" className="flex shrink-0 items-center gap-2" aria-label="MasmasIT">
           <img src={mmitLogo.src} alt="" aria-hidden className="h-6 w-auto" />
@@ -260,7 +249,7 @@ function RightColumn() {
   const people = areas?.talents.items ?? [];
   const rest = groups.filter((g) => g.key === 'main' || g.key === 'manage');
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {open.length > 0 && (
         <Surface className="p-2">
           <h2 className="px-2 pb-1 pt-2 font-display text-sm font-semibold tracking-tight">{t('Open to join', 'Terbuka untuk diikuti')}</h2>
@@ -271,7 +260,7 @@ function RightColumn() {
               return (
                 <li key={`${area}-${item.id}`}>
                   <Link href={item.href} className="flex items-start gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-muted">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" aria-hidden /></span>
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-4 w-4" aria-hidden /></span>
                     <span className="min-w-0">
                       <span className="line-clamp-2 text-sm font-medium leading-snug">{item.title}</span>
                       <span className="line-clamp-1 text-xs text-muted-foreground">{[t(label.en, label.id), item.meta].filter(Boolean).join(' · ')}</span>
@@ -290,19 +279,19 @@ function RightColumn() {
             {people.map((p) => (
               <li key={p.id}>
                 <Link href={p.href} className="group flex items-center gap-2.5">
-                  <Avatar className="h-7 w-7"><AvatarImage src={p.avatar ?? undefined} alt="" /><AvatarFallback className="text-[10px]">{initials(p.title)}</AvatarFallback></Avatar>
+                  <Avatar className="h-6 w-6"><AvatarImage src={p.avatar ?? undefined} alt="" /><AvatarFallback className="text-[10px]">{initials(p.title)}</AvatarFallback></Avatar>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium group-hover:underline">{p.title}</span>
                     {p.meta && <span className="block truncate text-xs text-muted-foreground">{p.meta}</span>}
                   </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 </Link>
               </li>
             ))}
           </ul>
         </Surface>
       )}
-      <div className="hidden space-y-3 lg:block">
+      <div className="hidden space-y-2 lg:block">
         {rest.map((g) => <NavBlock key={g.key} group={g} />)}
         <Surface className="p-1.5"><AccountLinks /></Surface>
       </div>
@@ -326,7 +315,7 @@ export default function HomeFeed() {
   const setFilter = (f: Filter) => router.replace(f === 'all' ? '/app/dashboard' : `/app/dashboard?type=${f}`, { scroll: false });
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
+    <div className="mx-auto grid max-w-[1128px] gap-2 lg:grid-cols-[225px_minmax(0,1fr)_300px] lg:gap-6">
       {/* phone: brand, search and notifications in one row (there is no top bar) */}
       <div className="flex items-center gap-2 lg:hidden">
         <Link href="/app/dashboard" className="flex shrink-0 items-center gap-2" aria-label="MasmasIT">
@@ -338,8 +327,8 @@ export default function HomeFeed() {
 
       <aside className="hidden lg:sticky lg:top-6 lg:block lg:self-start"><LeftColumn /></aside>
 
-      <main className="min-w-0 space-y-3">
-        <Composer onStart={(kind) => setCreate({ open: true, kind })} />
+      <main className="min-w-0 space-y-2">
+        <Composer onStart={() => setCreate({ open: true, kind: 'spotlight' })} />
 
         <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label={t('Filter the feed', 'Saring beranda')}>
           {FILTERS.map((f) => (
@@ -349,9 +338,9 @@ export default function HomeFeed() {
               role="tab"
               aria-selected={filter === f.key}
               onClick={() => setFilter(f.key)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${filter === f.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${filter === f.key ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
             >
-              <f.icon className="h-3.5 w-3.5" aria-hidden /> {t(f.en, f.id)}
+              <f.icon className="h-4 w-4" aria-hidden /> {t(f.en, f.id)}
             </button>
           ))}
         </div>
@@ -359,7 +348,7 @@ export default function HomeFeed() {
         <Feed filter={filter} />
       </main>
 
-      <aside className="lg:sticky lg:top-6 lg:self-start"><RightColumn /></aside>
+      <aside className="hidden lg:sticky lg:top-6 lg:block lg:self-start"><RightColumn /></aside>
 
       <CreatePostDialog open={create.open} kind={create.kind} onOpenChange={(open) => setCreate((c) => ({ ...c, open }))} />
     </div>

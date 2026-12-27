@@ -94,7 +94,7 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="dashboard-page member-shell flex min-h-svh flex-col bg-background text-foreground">
+    <div className={cn('dashboard-page member-shell flex min-h-svh flex-col text-foreground', onHome ? 'bg-muted' : 'bg-background')}>
       {/* No top bar and no sidebar. The navigation lives on the home page, in its left
           and right columns. Other pages only get a way back there. */}
       {!onHome && (

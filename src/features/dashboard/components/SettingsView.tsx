@@ -11,9 +11,10 @@ import { useNotificationsControllers } from '@/features/notifications/controller
 import { DevicePush } from '@/features/push/components/DevicePush';
 import ChangePasswordCard from '@/features/profile/components/ChangePasswordCard';
 
-/* Settings, Instagram-style: a grouped list. On desktop the list sits on the left and
-   the chosen item on the right; on a phone the list is the page and an item opens
-   with a back button. Only existing settings are here. */
+/* Settings, laid out like Instagram's: on desktop a left panel that scrolls on its own
+   (title, then the grouped menu) and the chosen item on the right, in a narrow column
+   of cards; it opens on the first item. On a phone the list is the page and an item
+   opens with a back button. Only existing settings are here. */
 
 type Key = 'profile' | 'notifications' | 'account' | 'language' | 'roles' | 'summary';
 export type RoleLink = { href: string; icon: LucideIcon; label: string };
@@ -42,17 +43,24 @@ export function SettingsView({ roleLinks, summary }: { roleLinks: RoleLink[]; su
   ];
   const all = groups.flatMap((g) => g.items);
   const active = all.find((i) => i.key === raw) ?? null;
+  const shown = active ?? all[0]; // desktop always shows an item; a phone shows the list
   const go = (k: Key | null) => router.replace(k ? `/app/settings?s=${k}` : '/app/settings', { scroll: false });
 
-  const row = 'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors';
+  const row = 'flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm transition-colors';
   const list = (
-    <nav aria-label={t('Settings', 'Pengaturan')} className="space-y-4">
+    <nav aria-label={t('Settings', 'Pengaturan')} className="space-y-5">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g.title}</p>
+          <p className="px-3 pb-1 text-xs font-semibold text-muted-foreground">{g.title}</p>
           {g.items.map((i) => (
-            <button key={i.key} type="button" onClick={() => go(i.key)} className={`${row} ${active?.key === i.key ? 'bg-muted font-medium' : 'hover:bg-muted'}`}>
-              <i.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden /> <span className="flex-1">{i.label}</span>
+            <button
+              key={i.key}
+              type="button"
+              onClick={() => go(i.key)}
+              aria-current={shown.key === i.key ? 'page' : undefined}
+              className={`${row} ${active?.key === i.key ? 'bg-muted font-medium' : shown.key === i.key ? 'hover:bg-muted lg:bg-muted lg:font-medium' : 'hover:bg-muted'}`}
+            >
+              <i.icon className="h-6 w-6 shrink-0" aria-hidden /> <span className="flex-1">{i.label}</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground lg:hidden" aria-hidden />
             </button>
           ))}
@@ -63,7 +71,7 @@ export function SettingsView({ roleLinks, summary }: { roleLinks: RoleLink[]; su
         onClick={async () => { await signOut(); router.push('/'); router.refresh(); }}
         className={`${row} text-destructive hover:bg-destructive/10`}
       >
-        <LogOut className="h-4 w-4 shrink-0" aria-hidden /> {t('Sign out', 'Keluar')}
+        <LogOut className="h-6 w-6 shrink-0" aria-hidden /> {t('Sign out', 'Keluar')}
       </button>
     </nav>
   );
@@ -110,22 +118,18 @@ export function SettingsView({ roleLinks, summary }: { roleLinks: RoleLink[]; su
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="mb-4 font-display text-2xl font-semibold tracking-tight">{t('Settings', 'Pengaturan')}</h1>
-      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className={`${active ? 'hidden lg:block' : ''} self-start rounded-lg border border-border bg-card p-2`}>{list}</div>
-        <section className={`${active ? '' : 'hidden lg:block'} min-w-0`}>
-          {active ? (
-            <>
-              <button type="button" onClick={() => go(null)} className="mb-3 flex items-center gap-1.5 text-sm text-muted-foreground lg:hidden"><ArrowLeft className="h-4 w-4" aria-hidden /> {t('Settings', 'Pengaturan')}</button>
-              <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">{active.label}</h2>
-              {body[active.key]}
-            </>
-          ) : (
-            <p className="hidden rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground lg:block">{t('Pick a setting on the left.', 'Pilih pengaturan di sebelah kiri.')}</p>
-          )}
-        </section>
+    <div className="mx-auto max-w-5xl lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className={`${active ? 'hidden lg:block' : ''} lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:border-border lg:pr-4`}>
+        <h1 className="mb-4 px-3 text-xl font-semibold">{t('Settings', 'Pengaturan')}</h1>
+        {list}
       </div>
+      <section className={`${active ? '' : 'hidden lg:block'} min-w-0 lg:px-8`}>
+        <div className="mx-auto max-w-[600px]">
+          <button type="button" onClick={() => go(null)} className="mb-3 flex items-center gap-1.5 text-sm text-muted-foreground lg:hidden"><ArrowLeft className="h-4 w-4" aria-hidden /> {t('Settings', 'Pengaturan')}</button>
+          <h2 className="mb-4 text-xl font-semibold">{shown.label}</h2>
+          {shown.key === 'account' ? body.account /* already cards */ : <div className="rounded-lg border border-border bg-card p-4">{body[shown.key]}</div>}
+        </div>
+      </section>
     </div>
   );
 }
