@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc space-y-1 pl-6">
               <li>{t('To display your profile to other community members', 'Menampilkan profil Anda kepada member komunitas lain')}</li>
               <li>{t('To connect you with jobs, projects, and bookings', 'Menghubungkan Anda dengan lowongan, proyek, dan booking')}</li>
-              <li>{t('To send notifications about messages and status updates', 'Mengirim notifikasi tentang pesan dan pembaruan status')}</li>
+              <li>{t('To send notifications about applications and status updates', 'Mengirim notifikasi tentang lamaran dan pembaruan status')}</li>
               <li>{t('To verify payments submitted through GoAkal', 'Memverifikasi pembayaran yang dikirim melalui GoAkal')}</li>
             </ul>
           </section>

@@ -18,7 +18,6 @@ const AREA: Record<SearchType, string> = {
   agency: 'agency',
   service: 'services',
   event: 'events',
-  discussion: 'discussions',
   build: 'builds',
 };
 
@@ -34,7 +33,6 @@ export const useSearchLabels = () => {
     agency: t('Agencies', 'Agency'),
     service: t('Services', 'Layanan'),
     event: t('Events', 'Event'),
-    discussion: t('Discussions', 'Diskusi'),
     build: t('Builds', 'Builds'),
   };
   return labels;

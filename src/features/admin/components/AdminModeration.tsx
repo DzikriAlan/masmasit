@@ -2,7 +2,7 @@
 
 import { friendlyError } from '@/shared/lib/friendlyError';
 import { useEffect, useState } from 'react';
-import { Flag, Loader2, Search, Star, Trash2, ArrowDownCircle } from 'lucide-react';
+import { Flag, Loader2, Search, Trash2, ArrowDownCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useLang } from '@/components/language-provider';
@@ -39,8 +39,6 @@ export default function AdminModeration({ enabled }: Props) {
     { value: 'projects', label: t('Projects', 'Proyek') },
     { value: 'courses', label: t('Courses', 'Kursus') },
     { value: 'events', label: t('Events', 'Event') },
-    { value: 'discussions', label: t('Discussions', 'Diskusi') },
-    { value: 'replies', label: t('Replies', 'Balasan') },
     { value: 'builds', label: t('Builds', 'Builds') },
     { value: 'spotlight', label: t('Spotlight', 'Spotlight') },
   ];
@@ -77,17 +75,6 @@ export default function AdminModeration({ enabled }: Props) {
       return;
     }
     toast.success(t('Content deleted', 'Konten dihapus'));
-  };
-
-  const editFeatured = async (item: DataAdminModeration) => {
-    const next = !item.is_featured;
-    try {
-      await changeAdminModeration.mutateAsync({ type: item.type, id: item.id, data: { is_featured: next } });
-    } catch (error) {
-      toast.error(friendlyError(error, t, t('Failed to update', 'Gagal memperbarui')));
-      return;
-    }
-    toast.success(next ? t('Marked as Featured', 'Ditandai Featured') : t('Removed from Featured', 'Dilepas dari Featured'));
   };
 
   const editSpotlight = async (item: DataAdminModeration) => {
@@ -129,7 +116,7 @@ export default function AdminModeration({ enabled }: Props) {
           <Input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={type === 'replies' ? t('Search reply text…', 'Cari isi balasan…') : t('Search by title…', 'Cari berdasarkan judul…')}
+            placeholder={t('Search by title…', 'Cari berdasarkan judul…')}
             className="pl-9"
           />
         </div>
@@ -147,7 +134,6 @@ export default function AdminModeration({ enabled }: Props) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="line-clamp-2 break-words text-sm font-medium">{item.title}</p>
-                    {item.is_featured && <Badge className="gap-1 text-xs"><Star className="h-3 w-3" /> {t('Featured', 'Featured')}</Badge>}
                     {item.type === 'builds' && item.promoted_to_spotlight && <Badge variant="secondary" className="text-xs">Spotlight</Badge>}
                   </div>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -155,11 +141,6 @@ export default function AdminModeration({ enabled }: Props) {
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {item.type === 'discussions' && (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => editFeatured(item)} className="gap-1">
-                      <Star className="h-3.5 w-3.5" /> {item.is_featured ? t('Unfeature', 'Lepas Featured') : t('Feature', 'Jadikan Featured')}
-                    </Button>
-                  )}
                   {(item.type === 'spotlight' || (item.type === 'builds' && item.promoted_to_spotlight)) && (
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => editSpotlight(item)} className="gap-1">
                       <ArrowDownCircle className="h-3.5 w-3.5" /> {t('Take down', 'Turunkan')}

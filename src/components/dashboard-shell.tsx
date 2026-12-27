@@ -13,8 +13,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageCircle,
-  MessagesSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -32,7 +30,6 @@ import { useShellHint } from '@/components/shell-hint';
 import { useLang } from '@/components/language-provider';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import { DevicePush } from '@/features/push/components/DevicePush';
-import { MessagesUnreadBadge } from '@/features/messages/components/MessagesUnreadBadge';
 import { GlobalSearch } from '@/features/search/components/GlobalSearch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -79,7 +76,6 @@ const SECTIONS: NavGroup[] = [
       { href: '/app/dashboard', labelEn: 'Dashboard', labelId: 'Dashboard', icon: LayoutDashboard, exact: true },
       { href: '/app/activity', labelEn: 'My Activity', labelId: 'Aktivitas Saya', icon: Star },
       { href: '/app/profile', labelEn: 'Profile', labelId: 'Profil', icon: User },
-      { href: '/app/pesan', labelEn: 'Messages', labelId: 'Pesan', icon: MessageCircle },
     ],
   },
   {
@@ -110,7 +106,6 @@ const SECTIONS: NavGroup[] = [
     labelEn: 'Community',
     labelId: 'Komunitas',
     items: [
-      { href: '/app/discussions', labelEn: 'Discussions', labelId: 'Diskusi', icon: MessagesSquare },
       { href: '/app/directory', labelEn: 'Members', labelId: 'Member', icon: Users },
       { href: '/app/builds', labelEn: 'Builds', labelId: 'Builds', icon: FolderKanban },
       { href: '/app/events', labelEn: 'Events', labelId: 'Event', icon: Calendar },
@@ -256,7 +251,6 @@ function SidebarBody({
       >
         <Icon className="size-4 shrink-0" />
         {label}
-        {item.href === '/app/pesan' && <MessagesUnreadBadge className="ml-auto" />}
       </Link>
     );
   };

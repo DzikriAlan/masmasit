@@ -22,7 +22,6 @@ import { cn } from '@/shared/lib/utils';
 
 import { useCaseStudiesControllers } from '@/features/case-studies/controllers/caseStudiesControllers';
 import { useArticlesControllers } from '@/features/articles/controllers/articlesControllers';
-import { useDiscussionsFeaturedControllers } from '@/features/discussions/controllers/discussionsControllers';
 import { useEventsControllers } from '@/features/events/controllers/eventsControllers';
 import { useTalentsControllers } from '@/features/talents/controllers/talentsControllers';
 import { getSearch } from '@/features/search/services/searchServices';
@@ -47,7 +46,6 @@ const QUICK_LINKS: { href: string; en: string; id: string; area: string }[] = [
   { href: '/app/events', en: 'Events', id: 'Event', area: 'events' },
   { href: '/app/agency', en: 'Agency', id: 'Agency', area: 'agency' },
   { href: '/app/services', en: 'Services', id: 'Layanan', area: 'services' },
-  { href: '/app/discussions', en: 'Discussions', id: 'Diskusi', area: 'discussions' },
   { href: '/app/directory', en: 'Members', id: 'Member', area: 'directory' },
   { href: '/app/builds', en: 'Builds', id: 'Builds', area: 'builds' },
   { href: '/app/spotlight', en: 'Spotlight', id: 'Spotlight', area: 'spotlight' },
@@ -95,7 +93,6 @@ export default function DiscoverList() {
 
   const { fetchCaseStudies } = useCaseStudiesControllers();
   const { fetchArticles } = useArticlesControllers();
-  const { fetchDiscussionsFeatured } = useDiscussionsFeaturedControllers();
   const { fetchEvents } = useEventsControllers();
   const { fetchTalents } = useTalentsControllers();
 
@@ -109,12 +106,11 @@ export default function DiscoverList() {
 
   const studies = fetchCaseStudies.data ?? [];
   const articles = fetchArticles.data ?? [];
-  const featured = fetchDiscussionsFeatured.data ?? [];
   const events = fetchEvents.data ?? [];
   const talents = fetchTalents.data ?? [];
   const openRoles = fetchOpenRoles.data ?? [];
 
-  const readingLoading = fetchCaseStudies.isPending || fetchArticles.isPending || fetchDiscussionsFeatured.isPending;
+  const readingLoading = fetchCaseStudies.isPending || fetchArticles.isPending;
 
   const latest = useMemo<LatestItem[]>(() => {
     const items: LatestItem[] = [
@@ -127,14 +123,9 @@ export default function DiscoverList() {
         id: `case-study-${cs.id}`, kind: 'case-study' as const, title: cs.title, excerpt: cs.result,
         image: cs.image_url, created_at: cs.created_at, meta: cs.client_name,
       })),
-      ...featured.map((d) => ({
-        id: `member-${d.id}`, kind: 'member' as const, title: d.title, excerpt: d.body,
-        image: null, created_at: d.created_at, href: `/app/discussions/${d.id}`,
-        meta: d.profiles?.full_name ?? t('Anonymous', 'Anonim'),
-      })),
     ];
     return items.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 6);
-  }, [articles, studies, featured, t]);
+  }, [articles, studies, t]);
 
   const upcomingEvents = useMemo(
     () => events.filter((e) => new Date(e.event_date) > new Date()).slice(0, 4),
@@ -260,7 +251,7 @@ export default function DiscoverList() {
           >
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {latest.map((item) => {
-                const tone = item.kind === 'case-study' ? toneOf('case-studies') : item.kind === 'member' ? toneOf('discussions') : toneOf('discover');
+                const tone = item.kind === 'case-study' ? toneOf('case-studies') : toneOf('discover');
                 const body = (
                   <Card className="glass group h-full overflow-hidden transition-all hover:border-primary/40">
                     {item.image && (
@@ -431,7 +422,6 @@ export default function DiscoverList() {
             <TabsList>
               <TabsTrigger value="article">{t('Article', 'Artikel')}</TabsTrigger>
               <TabsTrigger value="case-study">{t('Case Study', 'Studi Kasus')}</TabsTrigger>
-              <TabsTrigger value="member">{t('Member writing', 'Tulisan Member')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="article" className="mt-8">
@@ -516,37 +506,6 @@ export default function DiscoverList() {
               </LoadData>
             </TabsContent>
 
-            <TabsContent value="member" className="mt-8">
-              <LoadData
-                hideIcon
-                response={{
-                  isLoading: fetchDiscussionsFeatured.isPending,
-                  isEmpty: featured.length === 0,
-                  emptyTitle: t('No member writing yet.', 'Belum ada tulisan member.'),
-                  emptySubtitle: t(
-                    'Threads worth keeping from Discussions, written up by the members who started them.',
-                    'Utas yang layak disimpan dari Discussions, ditulis ulang oleh member yang memulainya.'
-                  ),
-                }}
-              >
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {featured.map((d) => (
-                    <Link key={d.id} href={`/app/discussions/${d.id}`}>
-                      <Card className="glass group h-full transition-all hover:border-primary/40">
-                        <CardContent className="p-6">
-                          <div className={`text-xs font-semibold ${TONE_TEXT[toneOf('discover')]}`}>
-                            {t('Member writing', 'Tulisan Member')}
-                          </div>
-                          <h3 className="mt-2 font-display text-lg font-semibold">{d.title}</h3>
-                          <p className="mt-1 text-sm text-muted-foreground">{d.profiles?.full_name ?? t('Anonymous', 'Anonim')}</p>
-                          <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground text-pretty">{d.body}</p>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  ))}
-                </div>
-              </LoadData>
-            </TabsContent>
           </Tabs>
         </section>
       </div>

@@ -314,7 +314,7 @@ export default function CourseDetail() {
             {!isCoach && (
               enrolled ? (
                 needsPayment ? (
-                  <div className="mt-4">
+                  <div className="mt-4" id="course-payment">
                     <PaymentCard
                       table="enrollments"
                       recordId={enrollmentId!}
@@ -500,7 +500,17 @@ export default function CourseDetail() {
 
                     {isExpanded && !moduleAccess && (
                       <div className="mt-4 ml-12 flex items-center gap-2 border-l border-border/40 pl-4 text-sm text-muted-foreground">
-                        <Lock className="h-4 w-4" /> {t('Enroll to access this module\'s content.', 'Daftar untuk mengakses konten modul ini.')}
+                        <Lock className="h-4 w-4 shrink-0" />
+                        {enrolled && needsPayment ? (
+                          <>
+                            <span>{t('Pay to unlock this module\'s materials.', 'Bayar untuk membuka materi.')}</span>
+                            <Button size="sm" variant="outline" asChild>
+                              <a href="#course-payment">{t('Go to payment', 'Ke pembayaran')}</a>
+                            </Button>
+                          </>
+                        ) : (
+                          <span>{t('Enroll to access this module\'s content.', 'Daftar untuk mengakses konten modul ini.')}</span>
+                        )}
                       </div>
                     )}
                   </CardContent>

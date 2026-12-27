@@ -23,6 +23,9 @@ import type {
   DataAdminModeration,
   DataAdminPayments,
   DataAdminPayouts,
+  DataAdminPaymentCase,
+  DataAdminPaymentPreview,
+  PayloadPostAdminPaymentCase,
   DataAdminFeeSummary,
   DataAdminSettings,
   DataAdminStats,
@@ -198,7 +201,7 @@ export const getAdminModeration = async (payload: PayloadGetAdminModeration) => 
 export const patchAdminModeration = async (
   type: AdminModerationType,
   id: string,
-  payload: { is_featured?: boolean; promoted_to_spotlight?: boolean }
+  payload: { promoted_to_spotlight?: boolean }
 ) => {
   return apiPatch<null>(`/admin/moderation/${type}/${id}`, payload);
 };
@@ -337,3 +340,15 @@ export const updateAdminArticle = async (id: string, payload: Record<string, unk
 export const deleteAdminArticle = async (id: string) => {
   return apiDelete<null>(`/admin/articles/${id}`);
 };
+
+/** Amount, fee and receiver for the confirmation before a manual payment. */
+export const getAdminPaymentPreview = async (table: string, id: string, subField?: string) =>
+  apiGet<DataAdminPaymentPreview>('/admin/payments/preview', { table, id, subField });
+
+export const getAdminPaymentCases = async () => apiGet<DataAdminPaymentCase[]>('/admin/payment-cases');
+
+export const postAdminPaymentCase = async (payload: PayloadPostAdminPaymentCase) =>
+  apiPost<{ id: string }>('/admin/payment-cases', payload);
+
+export const patchAdminPaymentCase = async (id: string, resolution: 'lunas' | 'refund') =>
+  apiPatch<null>(`/admin/payment-cases/${id}`, { resolution });

@@ -37,6 +37,10 @@ export default function TermsOfServicePage() {
             <p>{t('If you have a dispute about a payment, booking, or project, contact us at hello@masmasit.online. Refunds are handled case-by-case. Since payments are processed via GoAkal, refund requests may need to be initiated through GoAkal as well.', 'Jika Anda memiliki sengketa tentang pembayaran, booking, atau proyek, hubungi kami di hello@masmasit.online. Pengembalian dana ditangani sesuai kasus. Karena pembayaran diproses melalui GoAkal, permintaan pengembalian dana mungkin perlu diinisiasi melalui GoAkal juga.')}</p>
           </section>
           <section>
+            <h2 className="font-display text-lg font-semibold text-foreground">{t('QRIS Payments & Refunds', 'Pembayaran QRIS & Refund')}</h2>
+            <p>{t('When you pay with QRIS, an admin matches your payment to the exact amount shown and then opens your access. If a paid item is cancelled, a super admin refunds you manually and records the refund. When a refund is made, no admin fee is taken and the item is not paid out to the provider.', 'Saat Anda membayar dengan QRIS, admin mencocokkan pembayaran Anda dengan nominal yang tertera lalu membuka akses Anda. Jika item yang sudah dibayar dibatalkan, super admin me-refund secara manual dan mencatatnya. Jika terjadi refund, fee admin tidak diambil dan item tidak dibayarkan kepada penyedia.')}</p>
+          </section>
+          <section>
             <h2 className="font-display text-lg font-semibold text-foreground">{t('Account Termination', 'Penghentian Akun')}</h2>
             <p>{t('We reserve the right to suspend or terminate accounts that violate these terms, post inappropriate content, or engage in fraudulent payment activity.', 'Kami berhak menangguhkan atau menghentikan akun yang melanggar ketentuan ini, posting konten tidak pantas, atau terlibat dalam aktivitas pembayaran curang.')}</p>
           </section>

@@ -1,7 +1,6 @@
-import { randomInt } from 'crypto';
-
 import { getServiceSupabase } from '../supabase';
 import { getDynamicQris } from '@/shared/lib/qris';
+import { getFreeUniqueCode, UNIQUE_CODE_REUSE_DAYS } from './uniqueCode';
 import {
   getTelegramEscaped,
   isTelegramConfigured,
@@ -32,6 +31,8 @@ export interface Payable {
   baseAmount: number;
   paymentStatus: string;
   link: string;
+  /** Item was cancelled: no payment may be created or reported for it. */
+  cancelled: boolean;
 }
 
 export interface DataCheckout {
@@ -75,6 +76,8 @@ export class CheckoutError extends Error {
 
 const OPEN = ['pending', 'reported'];
 
+export { UNIQUE_CODE_REUSE_DAYS, getFreeUniqueCode };
+
 const FEE_COLUMN: Record<CheckoutModule, string> = {
   booking: 'talent_admin_fee_percentage',
   course: 'course_admin_fee_percentage',
@@ -110,7 +113,7 @@ export const getPayable = async (table: PayableTable, id: string, subField: Paya
   if (table === 'bookings') {
     const { data } = await supabase
       .from('bookings')
-      .select('id, client_id, talent_id, amount, booking_type, payment_status, talent:talent_id(full_name)')
+      .select('id, client_id, talent_id, amount, booking_type, payment_status, status, talent:talent_id(full_name)')
       .eq('id', id)
       .maybeSingle();
     if (!data) throw new CheckoutError('NOT_FOUND', 'Booking not found.');
@@ -120,34 +123,36 @@ export const getPayable = async (table: PayableTable, id: string, subField: Paya
       payerId: data.client_id, beneficiaryId: data.talent_id,
       itemName: `${data.booking_type === 'mentoring' ? 'Mentoring 1on1' : 'Konsultasi'} · ${talent?.full_name ?? 'Talent'}`,
       baseAmount: data.amount ?? 0, paymentStatus: data.payment_status, link: '/app/activity?tab=bookings',
+      cancelled: data.status === 'cancelled',
     };
   }
 
   if (table === 'enrollments') {
     const { data } = await supabase
       .from('enrollments')
-      .select('id, user_id, payment_status, course_id, amount, courses(title, price, coach_id)')
+      .select('id, user_id, payment_status, course_id, amount, courses(title, price, coach_id, status)')
       .eq('id', id)
       .maybeSingle();
     if (!data) throw new CheckoutError('NOT_FOUND', 'Enrollment not found.');
-    const course = data.courses as unknown as { title: string; price: number | null; coach_id: string } | null;
+    const course = data.courses as unknown as { title: string; price: number | null; coach_id: string; status: string | null } | null;
     return {
       table, id, subField: null, module: 'course',
       payerId: data.user_id, beneficiaryId: course?.coach_id ?? null,
       itemName: `Kursus · ${course?.title ?? 'Course'}`,
       // Price frozen at enrollment (migration 040), else the current price.
       baseAmount: data.amount ?? course?.price ?? 0, paymentStatus: data.payment_status, link: `/app/courses/${data.course_id}`,
+      cancelled: false,
     };
   }
 
   if (table === 'event_rsvps') {
     const { data } = await supabase
       .from('event_rsvps')
-      .select('id, user_id, payment_status, event_id, package_id, events(title, price, is_paid, created_by, event_kind), event_ticket_packages(name, price)')
+      .select('id, user_id, payment_status, status, event_id, package_id, events(title, price, is_paid, created_by, event_kind, status), event_ticket_packages(name, price)')
       .eq('id', id)
       .maybeSingle();
     if (!data) throw new CheckoutError('NOT_FOUND', 'RSVP not found.');
-    const event = data.events as unknown as { title: string; price: number | null; is_paid: boolean; created_by: string | null; event_kind: string | null } | null;
+    const event = data.events as unknown as { title: string; price: number | null; is_paid: boolean; created_by: string | null; event_kind: string | null; status: string | null } | null;
     const pkg = data.event_ticket_packages as unknown as { name: string; price: number } | null;
     const gathering = event?.event_kind === 'gathering';
     return {
@@ -156,13 +161,14 @@ export const getPayable = async (table: PayableTable, id: string, subField: Paya
       itemName: `${gathering ? 'Gathering' : 'Event'} · ${event?.title ?? 'Event'}${pkg ? ` · ${pkg.name}` : ''}`,
       baseAmount: pkg?.price ?? (event?.is_paid ? event?.price ?? 0 : 0),
       paymentStatus: data.payment_status, link: `/app/events/${data.event_id}`,
+      cancelled: data.status === 'cancelled' || event?.status === 'cancelled',
     };
   }
 
   if (!subField) throw new CheckoutError('VALIDATION_ERROR', 'subField (dp or final) is required for agency projects.');
   const { data } = await supabase
     .from('agency_projects')
-    .select('id, client_user_id, budget, dp_amount, dp_payment_status, final_payment_status, agency_services(title)')
+    .select('id, client_user_id, budget, dp_amount, dp_payment_status, final_payment_status, status, agency_services(title)')
     .eq('id', id)
     .maybeSingle();
   if (!data) throw new CheckoutError('NOT_FOUND', 'Project not found.');
@@ -176,6 +182,7 @@ export const getPayable = async (table: PayableTable, id: string, subField: Paya
     itemName: `Agency ${subField === 'dp' ? 'DP' : 'pelunasan'} · ${service?.title ?? 'Project'}`,
     baseAmount, paymentStatus: subField === 'dp' ? data.dp_payment_status : data.final_payment_status,
     link: '/app/activity?tab=requests',
+    cancelled: data.status === 'cancelled',
   };
 };
 
@@ -196,6 +203,7 @@ const getOpenCheckout = async (payable: Payable) => {
 export const postCheckout = async (userId: string, table: PayableTable, id: string, subField: PayableSubField | null) => {
   const payable = await getPayable(table, id, subField);
   if (payable.payerId !== userId) throw new CheckoutError('FORBIDDEN', 'Only the payer can pay for this item.');
+  if (payable.cancelled) throw new CheckoutError('CONFLICT', 'This item was cancelled and can no longer be paid.');
   if (payable.paymentStatus === 'paid') throw new CheckoutError('CONFLICT', 'This item is already paid.');
   if (payable.baseAmount <= 0) throw new CheckoutError('CONFLICT', 'This item has nothing to pay.');
 
@@ -214,7 +222,15 @@ export const postCheckout = async (userId: string, table: PayableTable, id: stri
   // The unique code makes the transfer amount distinguishable in the GoBiz
   // mutation list; the partial unique index rejects a clash, so retry.
   for (let attempt = 0; attempt < 12; attempt++) {
-    const uniqueCode = randomInt(1, 1000);
+    const since = new Date(Date.now() - UNIQUE_CODE_REUSE_DAYS * 86_400_000).toISOString();
+    const { data: recent } = await supabase
+      .from('payment_checkouts')
+      .select('amount')
+      .gt('amount', payable.baseAmount)
+      .lte('amount', payable.baseAmount + 999)
+      .gte('created_at', since);
+    const uniqueCode = getFreeUniqueCode(payable.baseAmount, (recent ?? []).map((r) => r.amount as number));
+    if (uniqueCode === null) throw new CheckoutError('CONFLICT', 'No free payment amount is available for this price right now, please try again later.');
     const { data, error } = await supabase
       .from('payment_checkouts')
       .insert({
@@ -336,10 +352,21 @@ export const updateCheckoutReported = async (userId: string, checkoutId: string,
   if (!data) throw new CheckoutError('CONFLICT', 'This checkout can no longer be reported.');
   const reported = data as DataCheckout;
 
-  await supabase
+  const payable = await getPayable(reported.source_table, reported.source_id, reported.sub_field);
+  if (payable.cancelled) {
+    await supabase.from('payment_checkouts').update({ status: 'pending', reported_at: null, payer_note: null }).eq('id', checkoutId);
+    throw new CheckoutError('CONFLICT', 'This item was cancelled and can no longer be paid.');
+  }
+
+  const { error: sourceError } = await supabase
     .from(reported.source_table)
     .update(getSourceUpdate(reported, { payment_status: 'awaiting_confirmation', payment_note: note ?? `QRIS ${rupiah(reported.amount)}` }))
     .eq('id', reported.source_id);
+  if (sourceError) {
+    // Do not leave a "reported" checkout whose item still says unpaid.
+    await supabase.from('payment_checkouts').update({ status: 'pending', reported_at: null, payer_note: null }).eq('id', checkoutId);
+    throw sourceError;
+  }
 
   const telegram = await postCheckoutTelegram(reported);
   return { checkout: reported, telegram };
@@ -356,24 +383,21 @@ export const updateCheckoutDecision = async (params: {
   actorUserId: string | null;
   actorLabel: string;
   reason?: string | null;
+  /** Admin settling a money case: also allow a checkout that already expired or was rejected. */
+  allowLate?: boolean;
 }) => {
   const supabase = getServiceSupabase();
-  const now = new Date().toISOString();
-  const allowedFrom = params.via === 'admin' ? OPEN : ['reported'];
-  const { data, error } = await supabase
-    .from('payment_checkouts')
-    .update({
-      status: params.action,
-      decided_at: now,
-      decided_via: params.via,
-      decided_by: params.actorUserId,
-      decided_by_telegram: params.via === 'telegram' ? params.actorLabel : null,
-      reject_reason: params.action === 'rejected' ? params.reason ?? 'Pembayaran tidak ditemukan di mutasi.' : null,
-    })
-    .eq('id', params.checkoutId)
-    .in('status', allowedFrom)
-    .select('*')
-    .maybeSingle();
+  const allowedFrom = params.via === 'admin' ? [...OPEN, ...(params.allowLate ? ['expired', 'rejected'] : [])] : ['reported'];
+  // One transaction: the checkout decision and its source row succeed or fail together.
+  const { data, error } = await supabase.rpc('decide_checkout', {
+    p_checkout_id: params.checkoutId,
+    p_action: params.action,
+    p_via: params.via,
+    p_actor: params.actorUserId,
+    p_actor_label: params.actorLabel,
+    p_reason: params.reason ?? null,
+    p_allowed: allowedFrom,
+  });
   if (error) throw error;
   if (!data) {
     const current = await getCheckout(params.checkoutId);
@@ -381,12 +405,6 @@ export const updateCheckoutDecision = async (params: {
     return { checkout: current, alreadyDecided: true };
   }
   const decided = data as DataCheckout;
-
-  const sourcePatch =
-    params.action === 'paid'
-      ? { payment_status: 'paid', payment_confirmed_at: now, payment_confirmed_by: params.actorUserId }
-      : { payment_status: 'unpaid', payment_note: null };
-  await supabase.from(decided.source_table).update(getSourceUpdate(decided, sourcePatch)).eq('id', decided.source_id);
 
   if (params.action === 'rejected') {
     // Paid notifications come from the 029 triggers; a rejection has none.
@@ -446,4 +464,85 @@ export const getLatestCheckoutFor = async (table: PayableTable, id: string, subF
   query = subField ? query.eq('sub_field', subField) : query.is('sub_field', null);
   const { data } = await query.maybeSingle();
   return data as DataCheckout | null;
+};
+
+/** What the super admin sees before a manual payment is recorded: amount, fee and who receives the rest. */
+export const getManualPaymentPreview = async (table: PayableTable, id: string, subField: PayableSubField | null) => {
+  const payable = await getPayable(table, id, subField);
+  const settings = await getPaymentSettings();
+  const split = getFeeSplit(payable.baseAmount, Number(settings?.[FEE_COLUMN[payable.module]] ?? 0));
+  let beneficiaryName: string | null = null;
+  if (payable.beneficiaryId) {
+    const { data } = await getServiceSupabase().from('profiles').select('full_name').eq('id', payable.beneficiaryId).maybeSingle();
+    beneficiaryName = data?.full_name ?? null;
+  }
+  return {
+    itemName: payable.itemName,
+    baseAmount: payable.baseAmount,
+    feePercentage: split.percentage,
+    feeAmount: split.fee,
+    netAmount: split.net,
+    beneficiaryName,
+    cancelled: payable.cancelled,
+    paymentStatus: payable.paymentStatus,
+  };
+};
+
+/**
+ * A manual "Tandai Lunas" with no QRIS checkout. It is recorded as a paid
+ * checkout (unique_code 0) so the amount, fee and beneficiary reach payouts and
+ * the fee summary like any other payment.
+ */
+export const postManualPaid = async (params: {
+  table: PayableTable;
+  id: string;
+  subField: PayableSubField | null;
+  actorUserId: string;
+  actorLabel: string;
+}) => {
+  const payable = await getPayable(params.table, params.id, params.subField);
+  if (payable.cancelled) throw new CheckoutError('CONFLICT', 'This item was cancelled and can no longer be paid.');
+  if (payable.paymentStatus === 'paid') throw new CheckoutError('CONFLICT', 'This item is already paid.');
+  if (payable.baseAmount <= 0) throw new CheckoutError('CONFLICT', 'This item has nothing to pay.');
+  if (!payable.payerId) throw new CheckoutError('CONFLICT', 'This item has no payer on record.');
+
+  const settings = await getPaymentSettings();
+  const { percentage, fee, net } = getFeeSplit(payable.baseAmount, Number(settings?.[FEE_COLUMN[payable.module]] ?? 0));
+  const supabase = getServiceSupabase();
+  const { data, error } = await supabase
+    .from('payment_checkouts')
+    .insert({
+      source_table: payable.table,
+      source_id: payable.id,
+      sub_field: payable.subField,
+      module: payable.module,
+      payer_id: payable.payerId,
+      beneficiary_id: payable.beneficiaryId,
+      item_name: payable.itemName,
+      base_amount: payable.baseAmount,
+      unique_code: 0,
+      amount: payable.baseAmount,
+      admin_fee_percentage: percentage,
+      admin_fee_amount: fee,
+      net_amount: net,
+      status: 'reported',
+      reported_at: new Date().toISOString(),
+      payer_note: 'Pelunasan manual oleh admin',
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+
+  try {
+    return await updateCheckoutDecision({
+      checkoutId: data.id as string,
+      action: 'paid',
+      via: 'admin',
+      actorUserId: params.actorUserId,
+      actorLabel: params.actorLabel,
+    });
+  } catch (decisionError) {
+    await supabase.from('payment_checkouts').update({ status: 'expired' }).eq('id', data.id).eq('status', 'reported');
+    throw decisionError;
+  }
 };

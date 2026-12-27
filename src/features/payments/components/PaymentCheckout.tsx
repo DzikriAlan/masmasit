@@ -126,8 +126,17 @@ export default function PaymentCheckout({ checkoutId }: { checkoutId: string }) 
         )}
 
         {fetchPaymentsCheckout.isError && (
-          <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">
-            {t('Payment not found.', 'Pembayaran tidak ditemukan.')}
+          <Card><CardContent className="space-y-3 p-6 text-center text-sm text-muted-foreground">
+            {fetchPaymentsCheckout.error?.name === 'NOT_FOUND' ? (
+              <p>{t('Payment not found.', 'Pembayaran tidak ditemukan.')}</p>
+            ) : (
+              <>
+                <p>{t('We could not load this payment. Check your connection and try again.', 'Pembayaran ini gagal dimuat. Periksa koneksi Anda lalu coba lagi.')}</p>
+                <Button variant="outline" size="sm" onClick={() => fetchPaymentsCheckout.refetch()} disabled={fetchPaymentsCheckout.isFetching}>
+                  {t('Try again', 'Coba lagi')}
+                </Button>
+              </>
+            )}
           </CardContent></Card>
         )}
 
@@ -188,6 +197,12 @@ export default function PaymentCheckout({ checkoutId }: { checkoutId: string }) 
                   </ol>
 
                   <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        'If the item is cancelled after you paid, an admin refunds you manually and the refund is recorded.',
+                        'Jika item dibatalkan setelah Anda membayar, admin akan me-refund secara manual dan refund itu dicatat.'
+                      )}
+                    </p>
                     <Label htmlFor="pay-note" className="text-sm">{t('Note for admin (optional)', 'Catatan untuk admin (opsional)')}</Label>
                     <Textarea
                       id="pay-note"

@@ -23,7 +23,6 @@ const COLUMNS: { key: keyof DataAdminUserActivity; en: string; id: string }[] = 
   { key: 'projects_posted', en: 'Projects', id: 'Proyek' },
   { key: 'courses_taught', en: 'Courses', id: 'Kursus' },
   { key: 'events_created', en: 'Events', id: 'Event' },
-  { key: 'discussions', en: 'Discussions', id: 'Diskusi' },
   { key: 'builds', en: 'Builds', id: 'Builds' },
   { key: 'articles', en: 'Articles', id: 'Artikel' },
   { key: 'agencies_owned', en: 'Agency', id: 'Agency' },
@@ -36,10 +35,8 @@ const COLUMNS: { key: keyof DataAdminUserActivity; en: string; id: string }[] = 
   { key: 'event_rsvps', en: 'RSVP', id: 'RSVP' },
   { key: 'bookings_as_talent', en: 'Booked (talent)', id: 'Dibooking' },
   { key: 'bookings_as_client', en: 'Booking (client)', id: 'Booking' },
-  { key: 'discussion_comments', en: 'Replies', id: 'Balasan' },
   { key: 'build_likes', en: 'Likes', id: 'Like' },
   { key: 'team_memberships', en: 'In teams', id: 'Anggota tim' },
-  { key: 'messages_sent', en: 'Messages', id: 'Pesan' },
   { key: 'experiences', en: 'Experience', id: 'Pengalaman' },
   { key: 'skills', en: 'Skills', id: 'Skill' },
 ];

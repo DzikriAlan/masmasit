@@ -1,16 +1,17 @@
 import type { NextRequest } from 'next/server';
 
 import { successJson, errorJson, failureJson, API_ERROR_CODE } from '@server/apiResponse';
-import { withAdmin } from '@server/serverAuth';
+import { withSuperAdmin } from '@server/serverAuth';
 import { updateAdminPayment, PAYMENT_TABLES } from '@server/admin/adminService';
 import type { PaymentTable } from '@server/admin/adminService';
 import { checkAffected, checkRegionAccess } from '@server/admin/adminRegion';
 import { postAuditLog } from '@server/audit/auditService';
-import { getLatestCheckoutFor, updateCheckoutDecision } from '@server/payments/checkoutService';
+import { getCheckoutErrorJson } from '@server/payments/checkoutHttp';
+import { getLatestCheckoutFor, postManualPaid, updateCheckoutDecision } from '@server/payments/checkoutService';
 
 /** Body `{ action: 'paid' | 'reset', subField?: 'dp' | 'final' }` (subField for agency_projects). */
 export const PATCH = async (req: NextRequest, { params }: { params: { table: string; id: string } }) =>
-  withAdmin(async (ctx) => {
+  withSuperAdmin(async (ctx) => {
     if (!(PAYMENT_TABLES as readonly string[]).includes(params.table)) {
       return errorJson(API_ERROR_CODE.VALIDATION_ERROR, 'Unknown payment table.');
     }
@@ -54,6 +55,17 @@ export const PATCH = async (req: NextRequest, { params }: { params: { table: str
       return successJson(null, body.action === 'paid' ? 'Payment marked as paid successfully' : 'Payment reset successfully');
     }
 
+    // A manual "paid" with no QRIS checkout is recorded as a paid checkout, so
+    // the amount, fee and receiver reach payouts and the fee summary.
+    if (body.action === 'paid') {
+      try {
+        await postManualPaid({ table, id: params.id, subField: subField ?? null, actorUserId: ctx.user.id, actorLabel: ctx.user.email ?? 'super_admin' });
+      } catch (error) {
+        return getCheckoutErrorJson(error);
+      }
+      return successJson(null, 'Payment marked as paid successfully');
+    }
+
     const { data, error } = await updateAdminPayment(table, params.id, body.action, ctx.user.id, subField);
     if (error) return failureJson(error);
     const refused = checkAffected(data);
@@ -61,11 +73,11 @@ export const PATCH = async (req: NextRequest, { params }: { params: { table: str
 
     await postAuditLog({
       actorId: ctx.user.id,
-      action: body.action === 'paid' ? 'confirm_payment' : 'reset_payment',
+      action: 'reset_payment',
       entityType: table,
       entityId: params.id,
       detail: subField ? { subField } : null,
     });
 
-    return successJson(null, body.action === 'paid' ? 'Payment marked as paid successfully' : 'Payment reset successfully');
+    return successJson(null, 'Payment reset successfully');
   });

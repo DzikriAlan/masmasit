@@ -54,8 +54,6 @@ export type AdminModerationType =
   | 'projects'
   | 'courses'
   | 'events'
-  | 'discussions'
-  | 'replies'
   | 'builds'
   | 'spotlight';
 
@@ -64,11 +62,10 @@ export interface DataAdminModeration {
   type: AdminModerationType;
   id: string;
   title: string;
-  /** Parent discussion title for replies, region name for events. */
+  /** Region name for events. */
   context: string | null;
   author: string | null;
   created_at: string;
-  is_featured?: boolean;
   promoted_to_spotlight?: boolean;
 }
 
@@ -339,8 +336,6 @@ export interface DataAdminUserActivity {
   event_rsvps: number;
   bookings_as_talent: number;
   bookings_as_client: number;
-  discussions: number;
-  discussion_comments: number;
   builds: number;
   build_likes: number;
   teams_owned: number;
@@ -348,7 +343,6 @@ export interface DataAdminUserActivity {
   team_collabs: number;
   agencies_owned: number;
   articles: number;
-  messages_sent: number;
   experiences: number;
   skills: number;
   total_records: number;
@@ -382,4 +376,41 @@ export interface DataAdminOnboarding {
   onboarding_completed_at: string | null;
   created_at: string;
   user_skills: { skills: { name: string } | null }[];
+}
+
+/** Amount, fee and receiver shown before a manual "Tandai Lunas". */
+export interface DataAdminPaymentPreview {
+  itemName: string;
+  baseAmount: number;
+  feePercentage: number;
+  feeAmount: number;
+  netAmount: number;
+  beneficiaryName: string | null;
+  cancelled: boolean;
+  paymentStatus: string;
+}
+
+export type AdminPaymentCaseKind = 'kurang' | 'lebih' | 'dobel' | 'terlambat' | 'batal';
+
+/** Money that arrived without a valid pair, kept until a super admin settles it. */
+export interface DataAdminPaymentCase {
+  id: string;
+  kind: AdminPaymentCaseKind;
+  checkout_id: string | null;
+  source_table: 'bookings' | 'enrollments' | 'event_rsvps' | 'agency_projects' | null;
+  source_id: string | null;
+  amount: number;
+  note: string | null;
+  status: 'open' | 'resolved';
+  resolution: 'lunas' | 'refund' | null;
+  created_at: string;
+  resolved_at: string | null;
+  item_name: string | null;
+}
+
+export interface PayloadPostAdminPaymentCase {
+  kind: AdminPaymentCaseKind;
+  amount: number;
+  note?: string;
+  checkoutId?: string;
 }

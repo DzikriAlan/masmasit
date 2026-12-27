@@ -5,7 +5,7 @@ import { withAdmin } from '@server/serverAuth';
 import { getAdminModeration, getPageRange, toPagination, MODERATION_TYPES } from '@server/admin/adminService';
 import type { ModerationType } from '@server/admin/adminService';
 
-/** GET ?type=jobs|projects|courses|events|discussions|replies|builds|spotlight&search=&page=&limit= */
+/** GET ?type=jobs|projects|courses|events|builds|spotlight&search=&page=&limit= */
 export const GET = async (req: NextRequest) =>
   withAdmin(async (ctx) => {
     const params = req.nextUrl.searchParams;

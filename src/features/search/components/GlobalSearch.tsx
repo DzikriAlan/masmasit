@@ -68,7 +68,7 @@ export function GlobalSearch() {
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('Search members, jobs, events, discussions...', 'Cari member, lowongan, event, diskusi...')}
+              placeholder={t('Search members, jobs, events...', 'Cari member, lowongan, event...')}
               className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
             {loading && <span className="shrink-0 text-xs text-muted-foreground">{t('Searching…', 'Mencari…')}</span>}

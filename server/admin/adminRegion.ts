@@ -24,8 +24,6 @@ export type RegionTarget =
   | 'projects'
   | 'courses'
   | 'events'
-  | 'discussions'
-  | 'discussion_comments'
   | 'builds'
   | 'companies'
   | 'profiles'
@@ -41,8 +39,6 @@ export type RegionTarget =
 const OWNER_COLUMN: Partial<Record<RegionTarget, string>> = {
   projects: 'user_id',
   courses: 'coach_id',
-  discussions: 'user_id',
-  discussion_comments: 'user_id',
   builds: 'user_id',
   companies: 'user_id',
   profiles: 'id',

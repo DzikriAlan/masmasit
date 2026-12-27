@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAdminPayoutsControllers } from '@/features/admin/controllers/adminControllers';
 import type { DataAdminFeeSummary, DataAdminPayouts } from '@/features/admin/types/adminTypes';
+import { isPayoutLate } from '@/features/admin/utils/payoutDeadline';
 
 const rupiah = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
 
@@ -57,17 +58,18 @@ export default function AdminPayouts({ enabled }: Props) {
   }, [fetchAdminFeeSummary.data]);
 
   const groups = useMemo(() => {
-    const map = new Map<string, { name: string; email: string | null; owed: number; fee: number; rows: DataAdminPayouts[] }>();
+    const map = new Map<string, { name: string; email: string | null; owed: number; fee: number; late: boolean; rows: DataAdminPayouts[] }>();
     for (const row of rows) {
       if (!showDone && row.payout_status === 'paid_out') continue;
       const key = row.beneficiary_id;
-      const group = map.get(key) ?? { name: row.beneficiary?.full_name ?? 'Member', email: row.beneficiary?.email ?? null, owed: 0, fee: 0, rows: [] };
+      const group = map.get(key) ?? { name: row.beneficiary?.full_name ?? 'Member', email: row.beneficiary?.email ?? null, owed: 0, fee: 0, late: false, rows: [] };
       if (row.payout_status === 'unpaid') group.owed += row.net_amount;
       group.fee += row.admin_fee_amount;
       group.rows.push(row);
+      group.late = group.late || (row.payout_status === 'unpaid' && isPayoutLate(row.decided_at));
       map.set(key, group);
     }
-    return Array.from(map.values()).sort((a, b) => b.owed - a.owed);
+    return Array.from(map.values()).sort((a, b) => Number(b.late) - Number(a.late) || b.owed - a.owed);
   }, [rows, showDone]);
 
   const totalOwed = rows.filter((r) => r.payout_status === 'unpaid').reduce((sum, r) => sum + r.net_amount, 0);
@@ -180,9 +182,12 @@ export default function AdminPayouts({ enabled }: Props) {
                       </Button>
                     </div>
                   ) : (
-                    <Button size="sm" className="gap-1" onClick={() => modifyPayout(row, 'paid_out')} disabled={modifyAdminPayout.isPending}>
-                      <Check className="h-3.5 w-3.5" /> {t('Mark transferred', 'Tandai sudah ditransfer')}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {isPayoutLate(row.decided_at) && <Badge variant="destructive">{t('Late', 'Terlambat')}</Badge>}
+                      <Button size="sm" className="gap-1" onClick={() => modifyPayout(row, 'paid_out')} disabled={modifyAdminPayout.isPending}>
+                        <Check className="h-3.5 w-3.5" /> {t('Mark transferred', 'Tandai sudah ditransfer')}
+                      </Button>
+                    </div>
                   )}
                 </li>
               ))}

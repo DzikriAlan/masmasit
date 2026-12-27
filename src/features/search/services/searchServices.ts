@@ -17,14 +17,14 @@ const snippet = (text?: string | null, length = 60) => (text ?? '').replace(/\s+
 
 /**
  * Cross-domain quick search: members, talents, jobs, courses, projects,
- * agencies, services, events, discussions and builds — max 5 per type.
+ * agencies, services, events and builds — max 5 per type.
  */
 export const getSearch = async (query: string) => {
   try {
     // PostgREST's or() grammar treats , ( ) as separators — strip them so a
     // stray comma cannot break every branch of the query at once.
     const like = `%${query.replace(/[,()%]/g, ' ').trim()}%`;
-    const [profiles, talents, jobs, courses, projects, agencies, services, events, discussions, builds] = await Promise.all([
+    const [profiles, talents, jobs, courses, projects, agencies, services, events, builds] = await Promise.all([
       supabase.from('profiles').select('id, full_name, bio, location').or(`full_name.ilike.${like},bio.ilike.${like}`).limit(5),
       supabase
         .from('profiles')
@@ -50,7 +50,6 @@ export const getSearch = async (query: string) => {
         .or(`title.ilike.${like},description.ilike.${like}`)
         .order('event_date', { ascending: false })
         .limit(5),
-      supabase.from('discussions').select('id, title, body').or(`title.ilike.${like},body.ilike.${like}`).order('created_at', { ascending: false }).limit(5),
       supabase.from('builds').select('id, title, description').or(`title.ilike.${like},description.ilike.${like}`).order('created_at', { ascending: false }).limit(5),
     ]);
 
@@ -90,9 +89,6 @@ export const getSearch = async (query: string) => {
         subtitle: [new Date(e.event_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), e.location].filter(Boolean).join(' · '),
         href: `/app/events/${e.id}`,
       })
-    );
-    (discussions.data ?? []).forEach((d: any) =>
-      results.push({ id: d.id, type: 'discussion', title: d.title, subtitle: snippet(d.body), href: `/app/discussions/${d.id}` })
     );
     (builds.data ?? []).forEach((b: any) =>
       results.push({ id: b.id, type: 'build', title: b.title, subtitle: snippet(b.description), href: '/app/builds' })

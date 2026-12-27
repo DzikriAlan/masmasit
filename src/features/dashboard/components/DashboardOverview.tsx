@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Briefcase, Code2, GraduationCap, Calendar, Star, Users,
-  Settings, ShieldCheck, FileText, MessageCircle,
+  Settings, ShieldCheck, FileText,
   Mail, Send, Building2, ClipboardList, Activity, ArrowUpRight, ArrowDownRight,
 } from 'lucide-react';
 import {
@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
 import { useDashboardControllers } from '@/features/dashboard/controllers/dashboardControllers';
+import FeatureGuideCard from '@/features/onboarding/components/FeatureGuideCard';
 import { friendlyError } from '@/shared/lib/friendlyError';
 import { loginHref } from '@/shared/lib/utils';
 
@@ -122,7 +123,6 @@ export default function DashboardOverview() {
     { href: '/app/courses', icon: GraduationCap, label: t('Learn', 'Belajar'), desc: t('Enroll in courses', 'Ikuti kursus') },
     { href: '/app/events', icon: Calendar, label: t('Events', 'Event'), desc: t('Join community events', 'Ikuti event komunitas') },
     { href: '/app/talents', icon: Star, label: t('Book Talent', 'Pesan Talent'), desc: t('Hire expert consultants', 'Sewa konsultan ahli') },
-    { href: '/app/pesan', icon: MessageCircle, label: t('Messages', 'Pesan'), desc: t('Chat with the community', 'Chat dengan komunitas') },
   ];
 
   const roleShortcuts = [
@@ -184,6 +184,9 @@ export default function DashboardOverview() {
             </Button>
           </div>
         )}
+
+        {/* New-member guide: three features to try; closes for good on this device */}
+        {!isAdmin && <FeatureGuideCard />}
 
         {/* Stats Cards */}
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

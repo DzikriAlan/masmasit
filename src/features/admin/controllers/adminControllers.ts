@@ -7,6 +7,10 @@ import {
   getAdminFeeSummary,
   patchAdminPayout,
   postAdminPaymentTelegram,
+  getAdminPaymentCases,
+  getAdminPaymentPreview,
+  patchAdminPaymentCase,
+  postAdminPaymentCase,
   deleteAdminAgency,
   deleteAdminAgencyService,
   deleteAdminArticle,
@@ -433,7 +437,6 @@ export const useAdminModerationControllers = (payload: PayloadGetAdminModeration
   const invalidateModeration = (type: AdminModerationType) => {
     queryClient.invalidateQueries({ queryKey: ['adminModeration'] });
     queryClient.invalidateQueries({ queryKey: ['adminAuditLogs'] });
-    if (type === 'discussions' || type === 'replies') queryClient.invalidateQueries({ queryKey: ['discussions'] });
     if (type === 'builds' || type === 'spotlight') {
       queryClient.invalidateQueries({ queryKey: ['builds'] });
       queryClient.invalidateQueries({ queryKey: ['spotlight'] });
@@ -456,7 +459,7 @@ export const useAdminModerationControllers = (payload: PayloadGetAdminModeration
     mutationFn: async (target: {
       type: AdminModerationType;
       id: string;
-      data: { is_featured?: boolean; promoted_to_spotlight?: boolean };
+      data: { promoted_to_spotlight?: boolean };
     }) => unwrapApiResponse(await patchAdminModeration(target.type, target.id, target.data)),
     onSuccess: (_data, target) => invalidateModeration(target.type),
   });
@@ -564,3 +567,41 @@ export const useAdminPaymentTelegramControllers = () => {
   });
   return { storeAdminPaymentTelegram };
 };
+
+/** Money cases (super admin): record one, then settle it once as lunas or refund. */
+export const useAdminPaymentCasesControllers = (enabled: boolean) => {
+  const queryClient = useQueryClient();
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['adminPaymentCases'] });
+    queryClient.invalidateQueries({ queryKey: ['adminPayments'] });
+    queryClient.invalidateQueries({ queryKey: ['adminPayouts'] });
+  };
+
+  const fetchAdminPaymentCases = useQuery({
+    queryKey: ['adminPaymentCases'],
+    queryFn: async () => unwrapApiResponse(await getAdminPaymentCases()) ?? [],
+    enabled,
+  });
+
+  const storeAdminPaymentCase = useMutation({
+    mutationFn: async (payload: Parameters<typeof postAdminPaymentCase>[0]) => unwrapApiResponse(await postAdminPaymentCase(payload)),
+    onSuccess: refresh,
+  });
+
+  const changeAdminPaymentCase = useMutation({
+    mutationFn: async ({ id, resolution }: { id: string; resolution: 'lunas' | 'refund' }) =>
+      unwrapApiResponse(await patchAdminPaymentCase(id, resolution)),
+    onSuccess: refresh,
+  });
+
+  return { fetchAdminPaymentCases, storeAdminPaymentCase, changeAdminPaymentCase };
+};
+
+/** Preview shown in the dialog before a manual "Tandai Lunas". Loads only while the dialog is open. */
+export const useAdminPaymentPreviewController = (params: { table: string; id: string; subField?: string } | null) =>
+  useQuery({
+    queryKey: ['adminPaymentPreview', params?.table, params?.id, params?.subField ?? null],
+    queryFn: async () => unwrapApiResponse(await getAdminPaymentPreview(params!.table, params!.id, params!.subField)),
+    enabled: !!params,
+    staleTime: 0,
+  });

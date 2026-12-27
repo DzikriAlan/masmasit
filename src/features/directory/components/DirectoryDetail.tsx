@@ -98,11 +98,6 @@ export default function DirectoryDetail() {
                       <Button size="sm" className="gap-2"><CalendarClock className="h-3.5 w-3.5" /> {t('Book Session', 'Pesan Sesi')}</Button>
                     </Link>
                   )}
-                  {user && user.id !== profile.id && (
-                    <Link href={`/app/pesan?to=${profile.id}`}>
-                      <Button variant="outline" size="sm" className="gap-2"><MessageCircle className="h-3.5 w-3.5" /> {t('Chat', 'Chat')}</Button>
-                    </Link>
-                  )}
                 </div>
               </div>
             </div>
